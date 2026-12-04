@@ -1,0 +1,23 @@
+services:
+  industrie-service:
+    build: .
+    image: industrie-service:latest
+    container_name: industrie-service
+    restart: unless-stopped
+    ports:
+      - "${POORT:-8080}:8080"
+    environment:
+      # Optioneel: zet je Anthropic API-sleutel in .env om Claude-AI aan te zetten.
+      # Zonder sleutel werkt alles, met regelgebaseerde terugval voor intake en analyse.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-claude-opus-5-5}
+      # Optioneel: basic-auth als de app publiek bereikbaar is.
+      APP_USER: ${APP_USER:-}
+      APP_PASSWORD: ${APP_PASSWORD:-}
+      # Zet op 1 in productie om de knop "Demo resetten" uit te schakelen.
+      RESET_UIT: ${RESET_UIT:-0}
+    volumes:
+      - industrie-data:/data
+
+volumes:
+  industrie-data:

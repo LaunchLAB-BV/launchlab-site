@@ -1,0 +1,10 @@
+{
+  "name": "Industrie Service",
+  "short_name": "IS Werkbon",
+  "start_url": "/#/ploeg",
+  "display": "standalone",
+  "background_color": "#0E1216",
+  "theme_color": "#171D24",
+  "lang": "nl",
+  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

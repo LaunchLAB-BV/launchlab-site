@@ -1,0 +1,6 @@
+@import "tailwindcss";
+
+html, body { margin: 0; background: #0E1216; -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; }
+:focus-visible { outline: 3px solid #FF6A1A; outline-offset: 2px; }
