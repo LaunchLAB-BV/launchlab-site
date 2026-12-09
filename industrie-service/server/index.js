@@ -60,6 +60,8 @@ export function maakApp({ dataDir = DATA_DIR } = {}) {
 
   // Production-ready direction: role-scoped API isolated from the legacy demo API.
   const workspace = workspaceRouter({dataDir});
+  // Klantcodes uit het klantenbestand ook in de werkruimte zetten, zodat klantaccounts direct gekoppeld kunnen worden.
+  workspace.syncKlanten(db.alles().data.klanten);
   app.use('/api/workspace', workspace);
   if(process.env.WORKSPACE_ONLY==='1'){
     app.use('/api',(req,res,next)=>req.path==='/health'?next():res.status(403).json({fout:'Legacy demo API is uitgeschakeld. Gebruik /api/workspace.'}));

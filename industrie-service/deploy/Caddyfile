@@ -1,0 +1,9 @@
+# Caddy regelt automatisch een HTTPS-certificaat (Let's Encrypt).
+# Vervang het domein, zet dit bestand in /etc/caddy/Caddyfile en voer uit: systemctl reload caddy
+app.jouwdomein.nl {
+	encode gzip
+	reverse_proxy 127.0.0.1:8090 {
+		# Live updates (server-sent events) direct doorgeven
+		flush_interval -1
+	}
+}
