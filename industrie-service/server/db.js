@@ -25,6 +25,13 @@ export function openDb(dataDir) {
       rol TEXT,
       tekst TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS bijlagen (
+      id TEXT PRIMARY KEY,
+      mime TEXT NOT NULL,
+      naam TEXT NOT NULL,
+      data BLOB NOT NULL,
+      tijd TEXT NOT NULL DEFAULT (datetime('now'))
+    );
     CREATE TABLE IF NOT EXISTS fotos (
       id TEXT PRIMARY KEY,
       mime TEXT NOT NULL,
@@ -43,6 +50,8 @@ export function openDb(dataDir) {
   const qLogLijst = db.prepare("SELECT id, tijd, rol, tekst FROM activiteit ORDER BY id DESC LIMIT ?");
   const qFotoZet = db.prepare("INSERT INTO fotos (id, mime, data, bon, soort) VALUES (?, ?, ?, ?, ?)");
   const qFoto = db.prepare("SELECT mime, data FROM fotos WHERE id = ?");
+  const qBijlageZet = db.prepare("INSERT INTO bijlagen (id, mime, naam, data) VALUES (?, ?, ?, ?)");
+  const qBijlage = db.prepare("SELECT mime, naam, data FROM bijlagen WHERE id = ?");
 
   return {
     alles() {
@@ -67,8 +76,10 @@ export function openDb(dataDir) {
     },
     zetFoto(id, mime, buf, bon, soort) { qFotoZet.run(id, mime, buf, bon || null, soort || null); },
     foto(id) { return qFoto.get(id); },
+    zetBijlage(id,mime,naam,buf) { qBijlageZet.run(id,mime,naam,buf); },
+    bijlage(id) { return qBijlage.get(id); },
     reset() {
-      db.exec("DELETE FROM collecties; DELETE FROM activiteit; DELETE FROM fotos;");
+      db.exec("DELETE FROM collecties; DELETE FROM activiteit; DELETE FROM fotos; DELETE FROM bijlagen;");
     },
     sluit() { db.close(); },
   };

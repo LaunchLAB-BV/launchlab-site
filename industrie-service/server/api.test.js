@@ -33,6 +33,28 @@ test("foto uploaden en ophalen", async () => {
   assert.deepEqual(Buffer.from(await terug.arrayBuffer()), jpeg);
 });
 
+test("veiligheidsbijlage upload, ophalen en content-validatie", async () => {
+  const bestand = Buffer.from('%PDF-1.6\n% test bijlage\n');
+  const up = await fetch(`${basis}/api/bijlagen`, {method: 'POST', headers: {'Content-Type':'application/pdf','X-Bestandsnaam':'veiligheidsblad.pdf'},body:bestand});
+  assert.equal(up.status,201);
+  const info=await up.json();
+  assert.equal(info.naam,'veiligheidsblad.pdf');
+  const gehaald=await fetch(basis+info.url);
+  assert.equal(gehaald.headers.get('x-content-type-options'),'nosniff');
+  assert.equal(gehaald.headers.get('content-type'),'application/pdf');
+  assert.deepEqual(Buffer.from(await gehaald.arrayBuffer()),bestand);
+  const vervalst=await fetch(`${basis}/api/bijlagen`,{method:'POST',headers:{'Content-Type':'application/pdf'},body:Buffer.from('NOT A REAL PDF')});
+  assert.equal(vervalst.status,415);
+});
+
+test("intake herkent aanvullende diensten van Industrie Service",()=> {
+  assert.equal(intakeZonderAi('Kunnen jullie onze filters vervangen tijdens de stop?').werksoort,'filter');
+  assert.equal(intakeZonderAi('Wij zoeken een veegmachine voor het bedrijfsterrein').werksoort,'vegen');
+  assert.equal(intakeZonderAi('Graag sneeuwruimen en gladheid bestrijden').werksoort,'winter');
+  assert.equal(intakeZonderAi('Vuurvastwerkzaamheden in oven 3').werksoort,'vuurvast');
+  assert.equal(intakeZonderAi('Hulp bij slopen en sorteren').werksoort,'sloop');
+});
+
 test("activiteit wordt gelogd", async () => {
   await fetch(`${basis}/api/meld`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ rol: "ploeg", tekst: "WB-1 getekend" }) });
   const lijst = await fetch(`${basis}/api/activiteit`).then((r) => r.json());

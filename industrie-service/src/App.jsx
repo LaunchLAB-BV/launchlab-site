@@ -1,12 +1,15 @@
 import React, { useState, useRef, useEffect } from "react";
-import { useGedeeldeState, uploadFoto, aiIntake, aiRapport } from "./sync.js";
+import { useGedeeldeState, uploadFoto, uploadBijlage, aiIntake, aiRapport } from "./sync.js";
+import CommandCenter from "./CommandCenter.jsx";
+import ComplianceCenter from "./ComplianceCenter.jsx";
+import { DIENSTEN, VERHUUR_CATEGORIEEN } from "./services.js";
 import {
   Phone, AlertTriangle, Truck, HardHat, FileText, Download, Camera, CheckCircle2,
   Clock, CalendarDays, MapPin, ShieldCheck, Wrench, Users, Activity, ChevronRight,
   ArrowLeft, ChevronLeft, ClipboardCheck, Droplets, Factory, Gauge, BadgeCheck,
   PenLine, X, Send, FlaskConical, Building2, QrCode, Play, Pause, XCircle, Plus,
   Minus, WifiOff, Cloud, RotateCcw, Package, MessageSquare, Inbox, Receipt, Zap,
-  TrendingUp, Radio, Wind, Menu, Globe, Briefcase, Star
+  TrendingUp, Radio, Wind, Menu, Globe, Briefcase, Star, Flame, Hammer, Trees, Snowflake, Route, Layers, Waves, Bell, Settings2, Search
 } from "lucide-react";
 
 /* ==================================================================
@@ -16,11 +19,11 @@ import {
    ================================================================== */
 
 const C = {
-  staalDonker: "#171D24", staal: "#232B35", staalLijn: "#39434F",
-  beton: "#F2F3F1", oranje: "#FF6A1A", oranjeDiep: "#E05200",
-  groen: "#1F9D55", groenDiep: "#166B3D", amber: "#DB9A06",
-  rood: "#D93025", roodDiep: "#A81D14", blauw: "#3B6E8F",
-  inkt: "#1B2129", grijs: "#6B7480",
+  staalDonker: "#102F2D", staal: "#204C45", staalLijn: "#416B5C",
+  beton: "#F4F7F6", oranje: "#258056", oranjeDiep: "#176A45",
+  geel: "#FFDA44", groen: "#258056", groenDiep: "#176A45", amber: "#C38A17",
+  rood: "#C83B35", roodDiep: "#A32B29", blauw: "#437B98",
+  inkt: "#203A35", grijs: "#718381",
 };
 const DISPLAY = "'Space Grotesk', sans-serif";
 const MONO = "'IBM Plex Mono', monospace";
@@ -35,12 +38,8 @@ const PRODUCTEN = [
   { naam: "Anders / nog onbekend", asn: null, asnStatus: "geen", msds: false, agressief: false },
 ];
 
-const WERKSOORTEN = [
-  { id: "vacuum", naam: "Vacuümzuigen", uren: 8, icoon: Truck },
-  { id: "hogedruk", naam: "Hogedruk spuitwerk", uren: 6, icoon: Droplets },
-  { id: "combi", naam: "Combi zuigen + spuiten", uren: 12, icoon: Wrench },
-  { id: "riool", naam: "Riool / put reinigen", uren: 5, icoon: Wind },
-];
+const DIENST_ICOON = { truck: Truck, droplets: Droplets, wrench: Wrench, waves: Waves, wind: Wind, flame: Flame, blocks: Layers, hammer: Hammer, trees: Trees, route: Route, snowflake: Snowflake, sparkles: Star };
+const WERKSOORTEN = DIENSTEN.map(d => ({ id: d.id, naam: d.naam, uren: d.duur, icoon: DIENST_ICOON[d.icoon] || Wrench, soort: d.soort, materieel: d.materieel, groep: d.groep }));
 
 const PBM_OPTIES = ["Helm", "Veiligheidsbril", "Gehoorbescherming", "Veiligheidsschoenen S3", "Lange kleding", "Hi-vis hesje", "Haarnet", "Gelaatsscherm", "Zuurpak"];
 
@@ -73,17 +72,18 @@ const PASPOORT_PRODUCTEN = [
 ];
 
 const CERTIFICATEN = [
-  { naam: "VCA** certificaat", geldig: "Geldig tot mrt 2027" },
-  { naam: "ISO 9001:2015", geldig: "Geldig tot nov 2026" },
-  { naam: "Bewijs bedrijfsaansprakelijkheid", geldig: "Polisjaar 2026" },
-  { naam: "ADR-vakbekwaamheid chauffeurs", geldig: "Per chauffeur in archief" },
+  { naam: "VCA / persoonscertificaten", geldig: "Controleer het actuele certificaat per medewerker" },
+  { naam: "Keuringen machines en slangen", geldig: "Per materieelobject en uitvoeringsdatum controleren" },
+  { naam: "Werkvergunning en TRA/LMRA", geldig: "Afstemmen op installatie en locatie" },
+  { naam: "ADR en afvaldocumenten", geldig: "Afhankelijk van product, transport en werkpakket" },
 ];
 
 /* ---- Datum- en capaciteitsmodel: doorplannen over weken en maanden ---- */
 
 const DAGNAMEN = ["ma", "di", "wo", "do", "vr", "za", "zo"];
 const MAANDNAMEN = ["jan", "feb", "mrt", "apr", "mei", "jun", "jul", "aug", "sep", "okt", "nov", "dec"];
-const VANDAAG_ISO = "2026-08-03";   // maandag van week 32; vast gezet zodat de demo reproduceerbaar is
+// Lokale datum, zodat dagstart/keuringen op de werkelijke uitvoeringsdag worden getoetst.
+const VANDAAG_ISO = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; })();
 
 function isoNaarDatum(iso) { const [j, m, d] = iso.split("-").map(Number); return new Date(j, m - 1, d); }
 function datumNaarIso(d) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
@@ -534,14 +534,18 @@ function berekenWerkplan(f) {
   const prod = PRODUCTEN.find((p) => p.naam === f.product);
   const werk = WERKSOORTEN.find((w) => w.id === f.werksoort);
 
-  const crew = [
-    { rol: "Machinist", reden: "Bediening vacuümwagen", vast: true },
-    { rol: "Spuiter / slangman", reden: "Uitvoering aan de slang", vast: true },
+  const isReiniging = !werk || werk.soort === "reiniging";
+  const crew = isReiniging ? [
+    { rol: "Machinist", reden: "Machinebediening — te bevestigen met werkplan", vast: true },
+    { rol: "Spuiter / slangman", reden: "Uitvoering — te bevestigen met werkplan", vast: true },
+  ] : [
+    { rol: "Machinist", reden: "Voorlopige inzet; discipline en competenties bevestigen", vast: false },
+    { rol: "Spuiter / slangman", reden: "Voorlopige inzet; discipline en competenties bevestigen", vast: false },
   ];
-  if (f.zichtlijn === "nee") crew.push({ rol: "Noodstopman", reden: "Machinist en slangman zien elkaar niet", vast: false });
-  if (f.besloten === "ja") crew.push({ rol: "Mangatwacht", reden: "Besloten ruimte wordt betreden", vast: false });
+  if (f.zichtlijn === "nee") crew.push({ rol: "Noodstopman", reden: "Geen directe zichtlijn — beoordeel communicatie en veilige stop", vast: false });
+  if (f.besloten === "ja") crew.push({ rol: "Mangatwacht", reden: "Besloten ruimte — benodigde bewaking formeel vaststellen", vast: false });
 
-  const middelen = [{ naam: "Vacuümwagen + slangenset", reden: werk ? werk.naam : "Basisinzet" }];
+  const middelen = [{ naam: werk?.materieel || "Materieel in werkopname bepalen", reden: werk ? werk.naam : "Basisinzet" }];
   if (f.afstand && Number(f.afstand) > 40) middelen.push({ naam: "Extra slanglengte (>40 m)", reden: `Wagen op ${f.afstand} m afstand` });
   if (f.zichtlijn === "nee" || f.walkie) middelen.push({ naam: "Walkietalkies (set)", reden: f.zichtlijn === "nee" ? "Geen zichtlijn — communicatie verplicht" : "Op verzoek" });
   if (f.gasmeter === "ja") middelen.push({ naam: "4-gasmeter (LEL/O2/H2S/CO)", reden: "Meegenomen door Industrie Service" });
@@ -551,6 +555,7 @@ function berekenWerkplan(f) {
   if (prod?.agressief) middelen.push({ naam: "Gelaatsscherm + zuurpak", reden: `Bijtend product: ${prod.naam}` });
 
   const blokkades = [], aandacht = [];
+  if (werk && werk.soort === "specialistisch") aandacht.push({ titel: "Specialistische discipline: inzetplan beoordelen", tekst: "Benodigde vakbekwaamheden, vergunningen, keuringen en materieel moeten per opdrachtgever en werkomgeving door werkvoorbereiding worden vastgesteld; geen automatische veiligheidsvrijgave." });
   if (f.atex === "ja" && f.aarding === "nee")
     blokkades.push({ titel: "ATEX-zone zonder aardingspunt", tekst: "In een ATEX-zone kan niet gewerkt worden zonder aardingspunt. Regel dit vóór aanvang." });
   if (f.besloten === "ja" && f.vrijgave === "nee")
@@ -569,7 +574,7 @@ function berekenWerkplan(f) {
   if (f.fotos === 0)
     aandacht.push({ titel: "Geen foto's van de situatie", tekst: "Foto's voorkomen verrassingen op locatie en versnellen de planning." });
   if (prod?.asnStatus === "loopt")
-    aandacht.push({ titel: `Analyse loopt voor ${prod.naam}`, tekst: "Afvalstroomnummer verwacht 5 augustus. Plan de afvoer daarna." });
+    aandacht.push({ titel: `Analyse loopt voor ${prod.naam}`, tekst: "Controleer de actuele analysetermijn en het afvalstroomnummer voordat afvoer wordt gepland." });
 
   const basisUren = werk ? werk.uren : 8;
   const uren = f.besloten === "ja" ? Math.round(basisUren * 1.3) : basisUren;
@@ -1414,8 +1419,8 @@ function Vinkjes({ opties, waarden, zet }) {
 
 /* ================= 1. PUBLIEKE WEBSITE ================= */
 
-function Website({ naarWizard, naarPortaal }) {
-  const [pagina, setPagina] = useState("home");
+function Website({ naarWizard, naarPortaal, dienVerhuur, startPagina = "home" }) {
+  const [pagina, setPagina] = useState(startPagina);
   const [menuOpen, setMenuOpen] = useState(false);
   const nav = [["home", "Home"], ["stops", "Stops & turnarounds"], ["diensten", "Diensten"], ["verhuur", "Verhuur"], ["veiligheid", "Veiligheid"], ["werken", "Werken bij"]];
 
@@ -1430,8 +1435,8 @@ function Website({ naarWizard, naarPortaal }) {
 
       <header className="border-b sticky top-0 z-30 bg-white" style={{ borderColor: "#E6E9EB" }}>
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
-          <button onClick={() => setPagina("home")} className="text-base font-bold tracking-tight" style={{ fontFamily: DISPLAY, color: C.staalDonker }}>
-            INDUSTRIE<span style={{ color: C.oranje }}>SERVICE</span>
+          <button onClick={() => setPagina("home")} className="cw-brand-site" title="Industrie Service — home">
+            <img src="/industrie-service-logo.png" alt="Industrie Service B.V." />
           </button>
           <nav className="hidden lg:flex gap-1 ml-4">
             {nav.slice(1).map(([id, l]) => (
@@ -1457,14 +1462,14 @@ function Website({ naarWizard, naarPortaal }) {
       {pagina === "home" && <WebHome naarWizard={naarWizard} naarPagina={setPagina} />}
       {pagina === "stops" && <WebStops naarWizard={naarWizard} />}
       {pagina === "diensten" && <WebDiensten naarWizard={naarWizard} />}
-      {pagina === "verhuur" && <WebVerhuur />}
+      {pagina === "verhuur" && <WebVerhuur dienVerhuur={dienVerhuur} />}
       {pagina === "veiligheid" && <WebVeiligheid />}
       {pagina === "werken" && <WebWerken />}
 
       <footer className="text-white mt-10" style={{ background: C.staalDonker }}>
         <div className="max-w-5xl mx-auto px-4 py-8 grid sm:grid-cols-3 gap-6 text-sm">
           <div>
-            <div className="text-base font-bold mb-2" style={{ fontFamily: DISPLAY }}>INDUSTRIE<span style={{ color: C.oranje }}>SERVICE</span></div>
+            <img src="/industrie-service-logo.png" alt="Industrie Service B.V." style={{width:185,height:63,objectFit:"contain",background:"#fdfdfd",borderRadius:5,padding:"0 8px"}} />
             <p className="opacity-60">Probleemoplossers voor de industrie in Groningen, Delfzijl en de Eemshaven.</p>
           </div>
           <div className="opacity-70">
@@ -1474,8 +1479,8 @@ function Website({ naarWizard, naarPortaal }) {
             <div>info@industrie-service.nl</div>
           </div>
           <div className="opacity-70">
-            <div className="font-semibold mb-1.5 opacity-100">24/7 storingsdienst</div>
-            <div>Ook buiten kantooruren bereikbaar voor incidenten op het terrein.</div>
+            <div className="font-semibold mb-1.5 opacity-100">Uw probleem is onze uitdaging</div>
+            <div>Bij een urgente situatie: bel altijd rechtstreeks. Een digitale demo-aanvraag verzendt geen e-mail of SMS.</div>
           </div>
         </div>
       </footer>
@@ -1484,81 +1489,24 @@ function Website({ naarWizard, naarPortaal }) {
 }
 
 function WebHome({ naarWizard, naarPagina }) {
-  return (
-    <div>
-      <section className="relative overflow-hidden" style={{ background: `linear-gradient(120deg, ${C.staalDonker} 0%, ${C.staal} 100%)` }}>
-        <div className="absolute inset-0 opacity-10" style={{ background: "repeating-linear-gradient(135deg, transparent 0 22px, rgba(255,255,255,0.5) 22px 24px)" }} />
-        <div className="relative max-w-5xl mx-auto px-4 py-12 text-white">
-          <div className="text-xs font-bold uppercase tracking-widest mb-3" style={{ color: C.oranje }}>Chemie Park Delfzijl · Eemshaven · Groningen</div>
-          <h1 className="text-3xl sm:text-4xl font-bold leading-tight mb-3" style={{ fontFamily: DISPLAY }}>
-            Staat uw proces stil?<br />Wij staan binnen het uur op uw terrein.
-          </h1>
-          <p className="text-base opacity-75 mb-7" style={{ maxWidth: "34rem" }}>
-            Industriële reiniging, filtertechniek en technische ondersteuning. 24/7 bereikbaar, digitaal aantoonbaar veilig, en met een eigen machinepark.
-          </p>
-          <div className="grid sm:grid-cols-2 gap-3" style={{ maxWidth: "38rem" }}>
-            <button onClick={() => naarWizard("spoed")} className="rounded-xl p-4 text-left" style={{ background: C.rood }}>
-              <AlertTriangle size={22} />
-              <div className="text-lg font-bold mt-2" style={{ fontFamily: DISPLAY }}>Storing melden — 24/7</div>
-              <div className="text-sm opacity-85 mt-0.5">Wij bellen binnen 5 minuten terug.</div>
-            </button>
-            <button onClick={() => naarWizard("gepland")} className="rounded-xl p-4 text-left" style={{ background: C.oranjeDiep }}>
-              <CalendarDays size={22} />
-              <div className="text-lg font-bold mt-2" style={{ fontFamily: DISPLAY }}>Opdracht of stop aanmelden</div>
-              <div className="text-sm opacity-85 mt-0.5">In twee minuten compleet aangeleverd.</div>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <section className="border-b" style={{ background: C.beton, borderColor: "#E6E9EB" }}>
-        <div className="max-w-5xl mx-auto px-4 py-6 grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <Kpi icoon={Clock} label="Gem. respons spoed" waarde="52 min" sub="Rollend gemiddelde 12 mnd" accent={C.groen} />
-          <Kpi icoon={ShieldCheck} label="Veiligheidsuren zonder incident" waarde="41.200" sub="Sinds jan 2024" accent={C.groen} />
-          <Kpi icoon={Wrench} label="Storingen opgelost" waarde="318" sub="Afgelopen 12 maanden" />
-          <Kpi icoon={Truck} label="Eigen machinepark" waarde="24" sub="Wagens en units" accent={C.blauw} />
-        </div>
-      </section>
-
-      <section className="max-w-5xl mx-auto px-4 py-10">
-        <SectieTitel>Wat wij doen</SectieTitel>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
-          {[
-            { t: "Industriële reiniging", i: Droplets, d: "Vacuümzuigen, hogedruk spuitwerk, tanks, leidingen en riolering." },
-            { t: "Stops & turnarounds", i: CalendarDays, d: "Capaciteit en bemensing voor geplande onderhoudsstops.", link: "stops" },
-            { t: "Filtertechniek", i: Wind, d: "Advies, levering en onderhoud van filterinstallaties." },
-            { t: "Vuurvastwerkzaamheden", i: Zap, d: "Sloop en opbouw van vuurvaste bekleding." },
-            { t: "Slopen, graven en sorteren", i: Wrench, d: "Ondersteuning bij ombouw van procesinstallaties." },
-            { t: "Onderhoud bedrijfsterreinen", i: Factory, d: "Groenvoorziening, veegmachines en winterdienst." },
-          ].map((d) => (
-            <button key={d.t} onClick={() => d.link && naarPagina(d.link)} className="text-left rounded-lg border bg-white p-4" style={{ borderColor: "#DDE1E4" }}>
-              <d.i size={20} style={{ color: C.oranje }} />
-              <div className="text-base font-bold mt-2 mb-1" style={{ color: C.inkt, fontFamily: DISPLAY }}>{d.t}</div>
-              <p className="text-sm" style={{ color: C.grijs }}>{d.d}</p>
-              {d.link && <span className="text-xs font-bold mt-2 inline-block" style={{ color: C.oranjeDiep }}>Meer over stops →</span>}
-            </button>
-          ))}
-        </div>
-
-        <SectieTitel>Waarom klanten voor ons kiezen</SectieTitel>
-        <div className="grid sm:grid-cols-3 gap-3">
-          {[
-            { t: "Digitaal aantoonbaar", d: "Elke klus met foto's vóór en ná, LMRA en een getekend opleverrapport in uw portaal." },
-            { t: "Papierwerk vooraf geregeld", d: "Fabriekspaspoort met afvalstroomnummers, zodat een wagen niet dagen staat te wachten." },
-            { t: "Kennis van reiniging én techniek", d: "Wij zien terugkerende vervuiling als procesprobleem, niet als vaste omzet." },
-          ].map((x) => (
-            <div key={x.t} className="rounded-lg p-4" style={{ background: C.beton }}>
-              <Star size={16} style={{ color: C.oranje }} />
-              <div className="text-sm font-bold mt-2 mb-1" style={{ color: C.inkt }}>{x.t}</div>
-              <p className="text-sm" style={{ color: C.grijs }}>{x.d}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-    </div>
-  );
+  return <div style={{background:"#F8FAF9"}}>
+    <section className="cw-web-hero"><div className="cw-web-hero-photo"/>
+      <div className="cw-web-hero-body"><div>INDUSTRIËLE REINIGING · TECHNIEK · MATERIEEL</div>
+        <h1>Uw probleem is<br/><span>onze uitdaging.</span></h1>
+        <p>Industrie Service B.V. ondersteunt fabrieken en bedrijfsterreinen met industriële reiniging, filtertechniek, specialistische werkzaamheden en machineverhuur. Vanuit Farmsum, met eigen materieel en korte lijnen.</p>
+        <div className="cw-web-hero-actions"><button className="cw-btn cw-btn-yellow" onClick={()=>naarWizard("gepland")}><ClipboardCheck size={17}/> Dienst aanvragen <ArrowLeft size={17} style={{transform:'rotate(180deg)'}}/></button><button className="cw-btn cw-btn-glass" onClick={()=>naarPagina('diensten')}>Bekijk alle diensten <ChevronRight size={17}/></button><a className="cw-btn cw-btn-glass" href="tel:+31596634951"><Phone size={17}/> 0596 634 951</a></div>
+      </div>
+    </section>
+    <section className="cw-web-services"><div className="cw-web-sectionlabel">WAAR WIJ GOED IN ZIJN</div><h2 className="cw-web-heading">Alle disciplines. Eén aanspreekpunt.</h2>
+      <p className="cw-web-intro">Van tank- en putreiniging tot filterwissels, sloopwerk en terreinbeheer. Kies de activiteit en leg de werkvoorbereiding digitaal vast. Veiligheidseisen en inzet worden altijd door een vakbekwame werkvoorbereider bevestigd.</p>
+      <div className="cw-service-grid">{DIENSTEN.slice(0,8).map(d=>{const I=DIENST_ICOON[d.icoon]||Wrench;return <button key={d.id} className="cw-service" onClick={()=>naarWizard('gepland',d.id)}><div className="cw-service-top"><div className="cw-icon cw-icon--mint"><I size={19}/></div><ChevronRight size={17}/></div><h3>{d.naam}</h3><p>{d.omschrijving}</p><div className="cw-service-bottom"><span>{d.groep}</span><span>Werk aanvragen <ChevronRight size={14}/></span></div></button>})}</div>
+      <div className="mt-8 flex gap-3 flex-wrap"><button className="cw-btn cw-btn-dark" onClick={()=>naarPagina('diensten')}>Bekijk de volledige dienstverlening <ChevronRight size={17}/></button><button className="cw-btn" style={{background:'#e7f4eb',color:'#196b43'}} onClick={()=>naarPagina('verhuur')}>Machineverhuur <Truck size={16}/></button></div>
+    </section>
+    <section className="cw-web-services" style={{paddingTop:0}}><div className="cw-web-sectionlabel">DIGITALE WERKVOORBEREIDING</div><h2 className="cw-web-heading">Clearwork verbindt kantoor en werkvloer.</h2><p className="cw-web-intro">Digitale intake, inzetplanning, registratie van bevoegdheden en keuringen, LMRA, foto's en ondertekende werkbonnen op één plek. De app is in deze uitvoering een demonstratie van een geïntegreerd proces.</p>
+      <div className="grid sm:grid-cols-3 gap-3">{[[ShieldCheck,'Veilig voorbereid','Controle van certificaten, materieelkeuringen en vrijgavepunten op uitvoeringsdatum.'],[CalendarDays,'Inzicht in capaciteit','Plan werkzaamheden, onderhoudsstops en personeel vooruit.'],[FileText,'Aantoonbaar opgeleverd','Werkbonnen, uren, fotoregistratie en rapporten zonder dubbel invoerwerk.']].map(([I,t,d])=><div key={t} className="p-5 rounded-xl border bg-white" style={{borderColor:'#dfeae3'}}><I size={24} style={{color:'#238253'}}/><h3 className="font-extrabold text-base mt-3" style={{color:'#1a4435'}}>{t}</h3><p className="text-sm mt-2" style={{color:'#708a7e'}}>{d}</p></div>)}</div>
+    </section>
+  </div>;
 }
-
 function WebStops({ naarWizard }) {
   return (
     <div className="max-w-5xl mx-auto px-4 py-10">
@@ -1580,7 +1528,7 @@ function WebStops({ naarWizard }) {
         ))}
       </div>
       <Hint kleur="blauw">
-        Stops in het najaar van 2026 vullen zich vanaf juni. Meld uw venster vroeg aan — dan houden wij wagens en mensen vrij.
+        Voor onderhoudsstops is vroegtijdige werkvoorbereiding essentieel. Beschikbaarheid en capaciteit worden pas na beoordeling door planning bevestigd.
       </Hint>
       <button onClick={() => naarWizard("gepland")} className="flex items-center gap-2 text-sm font-bold rounded-md px-5 py-3 text-white" style={{ background: C.oranjeDiep }}>
         <CalendarDays size={16} /> Stop aanmelden
@@ -1592,16 +1540,18 @@ function WebStops({ naarWizard }) {
 function WebDiensten({ naarWizard }) {
   return (
     <div className="max-w-5xl mx-auto px-4 py-10">
-      <h1 className="text-2xl font-bold mb-4" style={{ color: C.inkt, fontFamily: DISPLAY }}>Industriële diensten</h1>
-      <div className="flex flex-col gap-3">
+      <div className="cw-web-sectionlabel">ALLE INDUSTRIËLE DIENSTEN</div>
+      <h1 className="cw-web-heading">Voor elke uitdaging een aanpak op maat.</h1>
+      <p className="cw-web-intro">Het aanbod is afgestemd op de dienstencategorieën van industrie-service.nl. Doorlooptijden zijn uitsluitend indicatief en worden pas na opname en risicobeoordeling bevestigd.</p>
+      <div className="grid sm:grid-cols-2 gap-3">
         {WERKSOORTEN.map((w) => (
           <div key={w.id} className="rounded-lg border bg-white p-4 flex items-start gap-3" style={{ borderColor: "#DDE1E4" }}>
             <w.icoon size={22} style={{ color: C.oranje }} className="mt-0.5 shrink-0" />
             <div className="flex-1">
               <div className="text-base font-bold" style={{ color: C.inkt, fontFamily: DISPLAY }}>{w.naam}</div>
-              <p className="text-sm" style={{ color: C.grijs }}>Gemiddelde doorlooptijd ± {w.uren} uur, afhankelijk van installatie en toegankelijkheid.</p>
+              <p className="text-sm" style={{ color: C.grijs }}>{DIENSTEN.find(x=>x.id===w.id)?.omschrijving}</p>
             </div>
-            <button onClick={() => naarWizard("gepland")} className="text-xs font-bold rounded-md px-3 py-2 border whitespace-nowrap" style={{ color: C.staal, borderColor: "#CDD3D9" }}>Aanvragen</button>
+            <button onClick={() => naarWizard("gepland",w.id)} className="text-xs font-bold rounded-md px-3 py-2 border whitespace-nowrap" style={{ color: C.staal, borderColor: "#CDD3D9" }}>Aanvragen</button>
           </div>
         ))}
       </div>
@@ -1609,33 +1559,34 @@ function WebDiensten({ naarWizard }) {
   );
 }
 
-function WebVerhuur() {
-  return (
-    <div className="max-w-5xl mx-auto px-4 py-10">
-      <h1 className="text-2xl font-bold mb-2" style={{ color: C.inkt, fontFamily: DISPLAY }}>Machineverhuur</h1>
-      <p className="text-sm mb-5" style={{ color: C.grijs }}>Heldere afspraken, duidelijke prijzen. Elke machine heeft een QR-code met specificaties, instructie en een knop om een storing te melden.</p>
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        {[["Hogedrukunit 250 bar", "€ 145 / dag", true], ["Veegmachine compact", "€ 210 / dag", true], ["Vacuümunit klein", "€ 320 / dag", false], ["Aggregaat 60 kVA", "€ 95 / dag", true]].map(([n, p, vrij]) => (
-          <div key={n} className="rounded-lg border bg-white p-4" style={{ borderColor: "#DDE1E4" }}>
-            <div className="rounded-md mb-3" style={{ height: "70px", background: "linear-gradient(135deg,#3A4149 0%,#5C6670 100%)" }} />
-            <div className="text-sm font-bold" style={{ color: C.inkt }}>{n}</div>
-            <div className="text-sm mb-2" style={{ color: C.grijs }}>{p}</div>
-            <span className="text-xs font-bold rounded-full px-2 py-0.5" style={{ background: vrij ? "#E8F5EE" : "#FBF7EA", color: vrij ? C.groenDiep : "#6E5309" }}>
-              {vrij ? "Direct beschikbaar" : "Vanaf 6 aug"}
-            </span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+function WebVerhuur({ dienVerhuur }) {
+  const [gekozen, setGekozen] = useState("minikraan");
+  const [form,setForm] = useState({klant:"",contact:"",email:"",tel:"",van:"",tot:"",opmerking:"",bediening:"Met machinist",transport:"Afleveren op locatie"});
+  const [resultaat,setResultaat] = useState(null);
+  const zet=(k,v)=>setForm(x=>({...x,[k]:v}));
+  const verstuur=(e)=>{e.preventDefault();if(!gekozen||!form.klant.trim()||!form.contact.trim()||!form.email.includes('@')||!form.van||!form.tot||form.tot<form.van)return;
+    const nr=dienVerhuur({...form, categorie:VERHUUR_CATEGORIEEN.find(x=>x.id===gekozen)?.naam});setResultaat(nr);};
+  return <div className="cw-rental"><div className="cw-web-sectionlabel">MACHINEVERHUUR</div><h1 className="cw-web-heading">Materieel huren. Snel geregeld.</h1><p className="cw-web-intro">Vraag beschikbaarheid aan voor minikranen, grondverzet- en terreinmachines. Industrie Service verhuurt met of zonder machinist. Ophalen of laten afleveren is mogelijk. Beschikbaarheid, condities en tarieven worden pas na beoordeling bevestigd.</p>
+    <div className="cw-rental-grid">{VERHUUR_CATEGORIEEN.map(v=><button type="button" onClick={()=>{setGekozen(v.id);setResultaat(null)}} className={'cw-rental-card '+(gekozen===v.id?'active':'')} key={v.id}><Truck size={22} style={{color:'#257747'}}/><strong>{v.naam}</strong><p>{v.omschrijving}</p><span className="cw-status cw-status--green">Beschikbaarheid op aanvraag</span></button>)}</div>
+    {resultaat?<div className="cw-rental-success"><CheckCircle2 size={26}/><h3 className="font-extrabold text-lg mt-3">Aanvraag {resultaat} geregistreerd</h3><p className="mt-2">Je aanvraag is opgeslagen in Clearwork en zichtbaar in Planning. Dit is een demonstratie: er wordt nog geen automatische bevestigingsmail verstuurd.</p><button className="cw-btn cw-btn-dark" onClick={()=>{setResultaat(null);setForm({klant:'',contact:'',email:'',tel:'',van:'',tot:'',opmerking:'',bediening:'Met machinist',transport:'Afleveren op locatie'})}}>Nieuwe verhuuraanvraag</button></div>:
+    <form className="cw-rental-form" onSubmit={verstuur}><h2 className="font-bold text-lg mb-4" style={{color:'#1e4635'}}>Beschikbaarheid aanvragen — {VERHUUR_CATEGORIEEN.find(x=>x.id===gekozen)?.naam}</h2><div className="cw-rental-form-grid">
+      <label>Bedrijf / opdrachtgever *<input required value={form.klant} onChange={e=>zet('klant',e.target.value)} placeholder="Bedrijfsnaam"/></label>
+      <label>Contactpersoon *<input required value={form.contact} onChange={e=>zet('contact',e.target.value)} placeholder="Naam contactpersoon"/></label>
+      <label>E-mailadres *<input type="email" required value={form.email} onChange={e=>zet('email',e.target.value)} placeholder="naam@bedrijf.nl"/></label>
+      <label>Telefoonnummer<input type="tel" value={form.tel} onChange={e=>zet('tel',e.target.value)} placeholder="Bij voorkeur mobiel"/></label>
+      <label>Gewenste startdatum *<input type="date" required value={form.van} onChange={e=>zet('van',e.target.value)} min={VANDAAG_ISO}/></label>
+      <label>Gewenste einddatum *<input type="date" required value={form.tot} onChange={e=>zet('tot',e.target.value)} min={form.van||VANDAAG_ISO}/></label>
+      <label>Bediening<select value={form.bediening} onChange={e=>zet('bediening',e.target.value)}><option>Met machinist</option><option>Zonder machinist</option><option>Graag advies</option></select></label>
+      <label>Transport<select value={form.transport} onChange={e=>zet('transport',e.target.value)}><option>Afleveren op locatie</option><option>Zelf ophalen</option><option>Nog te bespreken</option></select></label>
+    </div><label className="mt-3">Opmerkingen / toepassing<input value={form.opmerking} onChange={e=>zet('opmerking',e.target.value)} placeholder="Locatie, toepassing, gewenste capaciteit"/></label><button className="cw-btn cw-btn-dark" type="submit"><Send size={16}/> Verhuuraanvraag opslaan</button></form>}
+    </div>;
 }
-
 function WebVeiligheid() {
   return (
     <div className="max-w-5xl mx-auto px-4 py-10">
       <h1 className="text-2xl font-bold mb-2" style={{ color: C.inkt, fontFamily: DISPLAY }}>Veiligheid is geen bijzaak</h1>
       <p className="text-sm mb-5" style={{ color: C.grijs, maxWidth: "40rem" }}>
-        Wij werken op BRZO-terreinen. Elke opdracht begint met een LMRA op de tablet en kan door onze eigen mensen worden stilgelegd als een verplicht punt niet in orde is. Die weigering wordt vastgelegd — inclusief tijdstip.
+        Clearwork ondersteunt LMRA, keuringen en registraties voor werkzaamheden in industriële omgevingen. De actuele wet- en regelgeving, opdrachtgevervoorschriften en vrijgaveprocedure blijven leidend. De onderstaande controles zijn een voorbeeld van de werkwijze, geen bewijs van bedrijfsaccreditatie.
       </p>
       <div className="grid sm:grid-cols-2 gap-2 mb-6">
         {CERTIFICATEN.map((c) => (
@@ -1648,28 +1599,19 @@ function WebVeiligheid() {
           </div>
         ))}
       </div>
-      <Hint kleur="groen">Werkwijze besloten ruimten: mangatwacht standaard mee, 4-gasmeting, driepoot met lier en harnas. Vrijgavemeting ligt bij de plant — die kennis zit bij u.</Hint>
+      <Hint kleur="groen">Bij besloten ruimten worden passende werkvergunningen, gasmetingen, reddingsorganisatie, toezicht en middelen per situatie vastgesteld. De opdrachtgever en uitvoerende organisatie bevestigen de vereisten vóór aanvang.</Hint>
     </div>
   );
 }
 
 function WebWerken() {
   return (
-    <div className="max-w-5xl mx-auto px-4 py-10">
-      <h1 className="text-2xl font-bold mb-2" style={{ color: C.inkt, fontFamily: DISPLAY }}>Werken bij Industrie Service</h1>
-      <p className="text-sm mb-5" style={{ color: C.grijs, maxWidth: "40rem" }}>
-        Geen doordrukvellen meer. Onze ploegen werken met een tablet: werkplan, LMRA, foto's en handtekening op locatie. Solliciteren kan met drie velden vanaf je telefoon.
-      </p>
-      <div className="grid sm:grid-cols-3 gap-3">
-        {[["Machinist vacuümwagen", "Farmsum · fulltime"], ["Allround industrieel reiniger", "Delfzijl · fulltime"], ["Werkvoorbereider / planner", "Farmsum · 32–40 uur"]].map(([t, s]) => (
-          <div key={t} className="rounded-lg border bg-white p-4" style={{ borderColor: "#DDE1E4" }}>
-            <Briefcase size={18} style={{ color: C.oranje }} />
-            <div className="text-sm font-bold mt-2" style={{ color: C.inkt }}>{t}</div>
-            <div className="text-xs mb-3" style={{ color: C.grijs }}>{s}</div>
-            <button className="text-xs font-bold rounded-md px-3 py-2 text-white" style={{ background: C.staalDonker }}>Solliciteer</button>
-          </div>
-        ))}
-      </div>
+    <div className="max-w-5xl mx-auto px-4 py-12">
+      <div className="cw-web-sectionlabel">WERKEN BIJ</div>
+      <h1 className="cw-web-heading">Samen de industrie in beweging houden.</h1>
+      <p className="cw-web-intro">Interesse in industriële reiniging, techniek of machinebediening? Bekijk de actuele vacatures en mogelijkheden rechtstreeks bij Industrie Service. Deze demo toont bewust geen onbevestigde vacatures.</p>
+      <div className="cw-compliance-hero" style={{maxWidth:680,marginTop:24}}><HardHat size={28}/><div><strong>Werk in een praktische, industriële omgeving</strong><p>Neem voor functies, vereiste certificaten en arbeidsvoorwaarden contact op met het bedrijf.</p></div></div>
+      <div className="flex flex-wrap gap-3 mt-6"><a href="https://www.industrie-service.nl/werken-bij/" className="cw-btn cw-btn-yellow" target="_blank" rel="noopener noreferrer"><Briefcase size={16}/> Bekijk actuele vacatures <ChevronRight size={16}/></a><a href="mailto:info@industrie-service.nl?subject=Interesse%20in%20werken%20bij%20Industrie%20Service" className="cw-btn cw-btn-dark"><Send size={16}/> Contact opnemen</a></div>
     </div>
   );
 }
@@ -1678,7 +1620,7 @@ function WebWerken() {
 
 const LEEG_FORM = {
   mode: null, bekendeKlant: null, fabriek: "", contact: "", afdeling: "", werktijden: "", po: "", datum: "",
-  werksoort: "", product: "", msdsUpload: false, fotos: 0, omschrijving: "", afstand: "", aarding: "", walkie: false,
+  werksoort: "", product: "", msdsUpload: false, msdsBestand: null, fotos: 0, fotosBijlagen: [], omschrijving: "", afstand: "", aarding: "", walkie: false,
   zichtlijn: "", besloten: "", gevaren: [], vrijgave: "", reddingsteam: "", gasmeter: "", o2man: "",
   atex: "", pbm: [], veiligheidsfilm: "", bedrijfswater: "", lossenIntern: "", lossenExtern: "", asnGeregeld: "",
   goedkeurder: "", goedkeurderTel: "", asset: "",
@@ -1793,8 +1735,8 @@ function formUitAi(f, v) {
   return uit;
 }
 
-function Wizard({ startMode, terug, dienIn }) {
-  const [f, setF] = useState({ ...LEEG_FORM, mode: startMode || null });
+function Wizard({ startMode, startWerk, terug, dienIn }) {
+  const [f, setF] = useState({ ...LEEG_FORM, mode: startMode || null, werksoort: startWerk || "" });
   const [stap, setStap] = useState(0);
   const [klaar, setKlaar] = useState(false);
   const [nieuwNr, setNieuwNr] = useState(null);
@@ -1990,13 +1932,13 @@ function WizStart({ f, zet, vul }) {
           style={{ borderColor: f.mode === "spoed" ? C.rood : "#CDD3D9", background: f.mode === "spoed" ? "#FBEAE8" : "#fff" }}>
           <AlertTriangle size={20} style={{ color: C.rood }} />
           <div className="text-base font-bold mt-2" style={{ color: C.inkt, fontFamily: DISPLAY }}>Spoed — productie staat stil</div>
-          <div className="text-xs mt-1" style={{ color: C.grijs }}>Wij bellen binnen 5 minuten terug.</div>
+          <div className="text-xs mt-1" style={{ color: C.grijs }}>Bij spoed ook rechtstreeks telefonisch contact opnemen.</div>
         </button>
         <button onClick={() => zet("mode", "gepland")} className="rounded-lg border-2 p-4 text-left"
           style={{ borderColor: f.mode === "gepland" ? C.blauw : "#CDD3D9", background: f.mode === "gepland" ? "#EAF1F6" : "#fff" }}>
           <CalendarDays size={20} style={{ color: C.blauw }} />
           <div className="text-base font-bold mt-2" style={{ color: C.inkt, fontFamily: DISPLAY }}>Geplande opdracht of stop</div>
-          <div className="text-xs mt-1" style={{ color: C.grijs }}>Reactie binnen één werkdag.</div>
+          <div className="text-xs mt-1" style={{ color: C.grijs }}>Reactietermijn na afstemming met planning.</div>
         </button>
       </div>
 
@@ -2049,10 +1991,22 @@ function WizStart({ f, zet, vul }) {
 
 function WizWerk({ f, zet }) {
   const prod = PRODUCTEN.find((p) => p.naam === f.product);
+  const [uploadBezig,setUploadBezig] = useState(false);
+  const [uploadFout,setUploadFout] = useState('');
+  const bijlageToevoegen = async (bestand, soort) => {
+    if (!bestand) return;
+    setUploadFout('');setUploadBezig(true);
+    try {
+      const resultaat = await uploadBijlage(bestand);
+      if (soort === 'msds') { zet('msdsBestand', resultaat);zet('msdsUpload', true); }
+      else { zet('fotosBijlagen',[...(f.fotosBijlagen||[]),resultaat]);zet('fotos', (f.fotosBijlagen||[]).length + 1); }
+    } catch(e) {setUploadFout(e.message||'Upload mislukt');}
+    finally {setUploadBezig(false);}
+  };
   return (
     <div>
       <h2 className="text-xl font-bold mb-1" style={{ color: C.inkt, fontFamily: DISPLAY }}>Wat moeten wij doen?</h2>
-      <p className="text-sm mb-5" style={{ color: C.grijs }}>Werksoort en product bepalen het materieel en de beschermingsmiddelen.</p>
+      <p className="text-sm mb-5" style={{ color: C.grijs }}>De dienst bepaalt een eerste voorstel; veiligheid, capaciteit en bevoegdheden zijn altijd door planning te bevestigen.</p>
 
       <Label verplicht>Werkzaamheden</Label>
       <div className="grid grid-cols-2 gap-2 mb-4">
@@ -2087,17 +2041,20 @@ function WizWerk({ f, zet }) {
       {prod?.asnStatus === "geen" && <Hint kleur="rood">Onbekend product: upload het veiligheidsinformatieblad. Zonder analyse duurt een afvalstroomnummer dagen tot weken.</Hint>}
 
       <Label>Veiligheidsinformatieblad (MSDS)</Label>
-      <button onClick={() => zet("msdsUpload", !f.msdsUpload)} className="w-full flex items-center justify-center gap-2 rounded-md border-2 border-dashed px-3 py-3 text-sm font-semibold mb-4"
-        style={{ borderColor: f.msdsUpload ? C.groen : "#CDD3D9", color: f.msdsUpload ? C.groen : C.grijs, background: f.msdsUpload ? "#E8F5EE" : "#fff" }}>
-        {f.msdsUpload ? <><CheckCircle2 size={16} /> MSDS geüpload</> : <><FileText size={16} /> MSDS uploaden</>}
-      </button>
-
+      <label className="w-full flex items-center justify-center gap-2 rounded-md border-2 border-dashed px-3 py-3 text-sm font-semibold mb-2 cursor-pointer"
+        style={{ borderColor:f.msdsBestand?C.groen:'#CDD3D9',color:f.msdsBestand?C.groen:C.grijs,background:f.msdsBestand?'#e8f5ee':'#fff' }}>
+        <FileText size={16}/> {uploadBezig?'Bestand uploaden…':f.msdsBestand?`Geüpload: ${f.msdsBestand.naam}`:'Kies PDF, JPEG of PNG (max. 10 MB)'}
+        <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" disabled={uploadBezig} className="sr-only" onChange={e=>{bijlageToevoegen(e.target.files?.[0],'msds');e.target.value='';}}/>
+      </label>
       <Label>Foto's van de situatie</Label>
-      <button onClick={() => zet("fotos", f.fotos + 1)} className="w-full flex items-center justify-center gap-2 rounded-md border-2 border-dashed px-3 py-3 text-sm font-semibold mb-2"
-        style={{ borderColor: f.fotos > 0 ? C.groen : "#CDD3D9", color: f.fotos > 0 ? C.groen : C.grijs, background: f.fotos > 0 ? "#E8F5EE" : "#fff" }}>
-        <Camera size={16} /> {f.fotos > 0 ? `${f.fotos} foto's toegevoegd` : "Foto toevoegen"}
-      </button>
-      <p className="text-xs mb-4" style={{ color: C.grijs }}>Foto's van mangat, aansluiting en opstelplaats versnellen de planning.</p>
+      <label className="w-full flex items-center justify-center gap-2 rounded-md border-2 border-dashed px-3 py-3 text-sm font-semibold mb-2 cursor-pointer"
+        style={{ borderColor:f.fotos?C.groen:'#CDD3D9',color:f.fotos?C.groen:C.grijs,background:f.fotos?'#e8f5ee':'#fff' }}>
+        <Camera size={16}/> {uploadBezig?'Foto uploaden…':f.fotos>0?`${f.fotos} foto(s) opgeslagen — voeg toe`:'Foto maken of uploaden (max. 10 MB)'}
+        <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" disabled={uploadBezig} className="sr-only" onChange={e=>{bijlageToevoegen(e.target.files?.[0],'foto');e.target.value='';}}/>
+      </label>
+      {uploadFout&&<div role="alert" className="text-xs mb-3" style={{color:C.rood}}>{uploadFout}</div>}
+      {f.fotosBijlagen?.length>0&&<div className="flex flex-wrap gap-1.5 mb-3">{f.fotosBijlagen.map(b=><span key={b.id} className="text-xs rounded px-2 py-1 bg-emerald-50" style={{color:C.groen}}>{b.naam}</span>)}</div>}
+      <p className="text-xs mb-4" style={{ color: C.grijs }}>Bijlagen worden bij de aanvraag bewaard en zijn zichtbaar voor planning. Geen simulatieknoppen.</p>
 
       <Label>Gevaren van uw product en installatie</Label>
       <textarea value={f.omschrijving} onChange={(e) => zet("omschrijving", e.target.value)} rows={3}
@@ -2212,7 +2169,7 @@ function WizKlaar({ f, wp, nr, terug }) {
         <div className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: C.grijs }}>Wat er nu gebeurt</div>
         <ol className="flex flex-col gap-2.5">
           {[
-            f.mode === "spoed" ? "Wij bellen u binnen 5 minuten terug." : "Planning beoordeelt uw aanvraag binnen één werkdag.",
+            f.mode === "spoed" ? "Bel bij spoed rechtstreeks: 0596 634 951." : "Planning beoordeelt uw aanvraag en neemt contact op voor bevestiging.",
             `Wij zetten ${wp.crew.length} man en het genoemde materieel klaar.`,
             wp.blokkades.length > 0 ? `${wp.blokkades.length} punt(en) moeten eerst geregeld zijn.` : "Alle randvoorwaarden zijn rond — planning kan direct inplannen.",
             "Na inplannen verschijnt de opdracht in uw klantportaal.",
@@ -2571,6 +2528,7 @@ function PlanAanvragen({ dienIn, aanvragen, bezetting, reserveringen, medewerker
                   : x.status === "afgewezen" ? <PlanChip kleur="rood">Afgewezen</PlanChip>
                     : x.status === "info_gevraagd" ? <PlanChip kleur="amber">Info gevraagd</PlanChip>
                       : x.blokkades.length > 0 ? <PlanChip kleur="rood">{x.blokkades.length} blokkade</PlanChip>
+                        : x.dienst === "verhuur" ? <PlanChip kleur="amber">Offerte / beschikbaarheid beoordelen</PlanChip>
                         : <PlanChip kleur="groen">Kan ingepland</PlanChip>}
               </div>
             </button>
@@ -2613,6 +2571,10 @@ function PlanAanvragen({ dienIn, aanvragen, bezetting, reserveringen, medewerker
                   <span className="text-sm" style={{ color: "#6E5309" }}>{x}</span>
                 </div>
               ))}
+              {(a.bijlagen||[]).length>0 && <div className="rounded-lg border p-3 mt-4" style={{borderColor:'#d2e7d8',background:'#f8fcf8'}}>
+                <div className="text-xs font-bold mb-2" style={{color:'#217648'}}>Bijlagen bij de werkvoorbereiding ({a.bijlagen.length})</div>
+                <div className="flex flex-wrap gap-2">{a.bijlagen.map(b=><a key={b.id} href={b.url} target="_blank" rel="noreferrer" className="rounded-md border bg-white px-3 py-2 text-xs font-semibold flex items-center gap-2" style={{color:'#1e6947',borderColor:'#d3e6dc'}}><FileText size={14}/>{b.naam}</a>)}</div>
+              </div>}
 
               <div className="grid sm:grid-cols-2 gap-4 mt-4">
                 <div>
@@ -2640,7 +2602,12 @@ function PlanAanvragen({ dienIn, aanvragen, bezetting, reserveringen, medewerker
                 </div>
               </div>
 
-              {a.status !== "nieuw" && a.status !== "info_gevraagd" ? (
+              {a.dienst === 'verhuur' && ['nieuw','info_gevraagd'].includes(a.status) ? (
+                <div className="mt-5 pt-4 border-t" style={{borderColor:'#dce7df'}}>
+                  <div className="rounded-lg px-4 py-3 mb-3" style={{background:'#fff9e6',border:'1px solid #f1e4ae'}}><strong style={{color:'#665012'}}>Beoordeling machineverhuur nodig</strong><p className="mt-1 text-xs" style={{color:'#756640'}}>Bevestig beschikbaarheid, machine, machinist, transport, voorwaarden en tarief met de klant. Geen automatische reinigingswerkbon of inzetplanning genereren.</p><div className="mt-2 text-xs" style={{color:'#665012'}}>Periode: {a.datumWens||'Onbekend'} t/m {a.datumTot||'Onbekend'} · {a.bediening||'Bediening te bespreken'} · {a.transport||'Transport te bespreken'} · Contact: {a.email||a.tel||'Nog onbekend'}</div></div>
+                  <div className="flex gap-2 flex-wrap"><button className="cw-btn cw-btn-dark" onClick={()=>behandelAanvraag(a.nr,'info_gevraagd','Beschikbaarheid, prijs, voorwaarden en uitvoering bevestigen; neem contact op met de aanvrager.')}><MessageSquare size={15}/> Markeer voor vervolgcontact</button><button onClick={()=>behandelAanvraag(a.nr,'afgewezen','Verhuuraanvraag niet uitvoerbaar; klant persoonlijk informeren.')} className="cw-btn" style={{background:'#fbeae8',color:'#9b3836'}}><XCircle size={15}/> Niet beschikbaar</button></div>
+                </div>
+              ) : a.status !== "nieuw" && a.status !== "info_gevraagd" ? (
                 <div className="mt-5 pt-4 border-t text-sm" style={{ borderColor: "#E6E9EB", color: C.grijs }}>
                   Deze aanvraag is afgehandeld ({a.status === "ingepland" ? "ingepland" : "afgewezen"}).
                 </div>
@@ -3356,7 +3323,7 @@ function PlanOpdrachten({ opdrachten, bonnen, zetOpdracht, factureerOpdracht }) 
                 <div className="pt-3 border-t" style={{ borderColor: "#E6E9EB" }}>
                   <div className="flex flex-wrap gap-2 items-center">
                     <button onClick={() => factureerOpdracht(o.nr)} className="flex items-center gap-1.5 text-sm font-bold rounded-md px-4 py-2.5 text-white" style={{ background: C.oranjeDiep }}>
-                      <Send size={15} /> Verzamelfactuur naar SnelStart
+                      <Send size={15} /> Conceptfactuur gereedmaken
                     </button>
                     <button onClick={() => pdfDownload(maakVerzamelfactuur(o, eigen), `Verzamelfactuur-${o.nr}.pdf`)}
                       className="flex items-center gap-1.5 text-sm font-semibold rounded-md px-4 py-2.5 border" style={{ color: C.staal, borderColor: "#CDD3D9" }}>
@@ -3369,7 +3336,7 @@ function PlanOpdrachten({ opdrachten, bonnen, zetOpdracht, factureerOpdracht }) 
               {status === "gefactureerd" && (
                 <div className="pt-3 border-t flex flex-wrap gap-2 items-center" style={{ borderColor: "#E6E9EB" }}>
                   <div className="rounded-md px-3 py-2 text-sm flex items-center gap-2" style={{ background: "#E8F5EE", color: C.groenDiep }}>
-                    <CheckCircle2 size={15} /> Verzamelfactuur staat in SnelStart.
+                    <CheckCircle2 size={15} /> Conceptfactuur gemarkeerd; download de PDF voor verwerking in uw boekhouding.
                   </div>
                   <button onClick={() => pdfDownload(maakVerzamelfactuur(o, eigen), `Verzamelfactuur-${o.nr}.pdf`)}
                     className="flex items-center gap-1.5 text-sm font-semibold rounded-md px-4 py-2.5 border" style={{ color: C.staal, borderColor: "#CDD3D9" }}>
@@ -5612,14 +5579,25 @@ const KETEN = [
   { id: "gefactureerd", l: "Factuur", rol: "planning" },
 ];
 
+// Deze fictieve demo-kalender beweegt met de actuele week mee.
+// Bewijs- en certificaatdatums worden NIET aangepast (die moeten zichtbaar verlopen).
+const DEMO_VERSCHIL = dagenTot("2026-08-03", maandagVan(VANDAAG_ISO));
+const demoShift = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(iso||'') ? plusDagen(iso, DEMO_VERSCHIL) : iso;
+const demoMetNieuweDatum = (lijst,velden) => lijst.map(x => {
+  const nieuw={...x};for(const k of velden)if(nieuw[k])nieuw[k]=demoShift(nieuw[k]);return nieuw;
+});
 const START_STATE = {
-  aanvragen: START_AANVRAGEN, bonnen: START_BONNEN, bezetting: START_BEZETTING, reserveringen: START_RESERVERINGEN,
-  medewerkers: START_MEDEWERKERS, materieel: START_MATERIEEL, opdrachten: START_OPDRACHTEN,
+  aanvragen: START_AANVRAGEN, bonnen: START_BONNEN.map(x=>({...x,datum:demoShift(x.datum),dag:x.datum ? labelKort(demoShift(x.datum)) : x.dag})),
+  bezetting: Object.fromEntries(Object.entries(START_BEZETTING).map(([k,v])=>[k.replace(/\d{4}-\d{2}-\d{2}/g,x=>demoShift(x)),v])),
+  reserveringen: demoMetNieuweDatum(START_RESERVERINGEN,['van','tot']),
+  medewerkers: START_MEDEWERKERS.map(x=>({...x,afwezigheden:demoMetNieuweDatum(x.afwezigheden||[],['van','tot'])})),
+  materieel: START_MATERIEEL.map(x=>({...x,onderhoud:demoMetNieuweDatum(x.onderhoud||[],['van','tot'])})),
+  opdrachten: demoMetNieuweDatum(START_OPDRACHTEN,['van','tot']),
 };
-const ROLLEN = ["klant", "planning", "ploeg", "directie"];
+const ROLLEN = ["cockpit", "planning", "ploeg", "compliance", "klant", "directie"];
 function rolUitUrl() {
   const h = (typeof location !== "undefined" ? location.hash : "").replace(/^#\/?/, "").split("/")[0];
-  return ROLLEN.includes(h) ? h : "klant";
+  return ROLLEN.includes(h) ? h : "cockpit";
 }
 
 export default function App() {
@@ -5647,6 +5625,9 @@ function AppKern({ sync }) {
   }, []);
   const [klantScherm, setKlantScherm] = useState("website");
   const [wizardMode, setWizardMode] = useState(null);
+  const [wizardWerk, setWizardWerk] = useState("");
+  const [sitePagina, setSitePagina] = useState("home");
+  const [menuOpen, setMenuOpen] = useState(false);
   const { aanvragen, bonnen, bezetting, reserveringen, medewerkers, materieel, opdrachten } = sync.state;
   const setAanvragen = (u) => sync.zet("aanvragen", u);
   const setBonnen = (u) => sync.zet("bonnen", u);
@@ -5671,7 +5652,7 @@ function AppKern({ sync }) {
 
   const dienIn = (f, wp, extra = {}) => {
     const hoogste = aanvragen.reduce((m, a) => Math.max(m, Number(String(a.nr).match(/(\d+)$/)?.[1] || 0)), 340);
-    const nr = (f.mode === "spoed" ? "SPOED-2026-0" : "AV-2026-0") + (hoogste + 1);
+    const nr = (f.mode === "spoed" ? `SPOED-${VANDAAG_ISO.slice(0,4)}-` : `AV-${VANDAAG_ISO.slice(0,4)}-`) + String(hoogste+1).padStart(4,'0');
     const nieuw = {
       nr, type: f.mode === "spoed" ? "spoed" : "gepland", klant: f.fabriek.split("—")[0].trim(),
       asset: f.asset || "OVERIG", status: "nieuw", titel: `${wp.werk ? wp.werk.naam : "Werkzaamheden"} ${f.asset || ""}`.trim(),
@@ -5685,6 +5666,7 @@ function AppKern({ sync }) {
       zichtlijnNee: f.zichtlijn === "nee", paspoort: f.bekendeKlant === "ja",
       locatie: f.afdeling || "Op terrein", goedkeurder: f.goedkeurder, goedkeurderTel: f.goedkeurderTel,
       po: f.po || "", datumWens: f.datum || "", omschrijving: f.omschrijving || "",
+      bijlagen: [...(f.msdsBestand ? [f.msdsBestand] : []), ...(f.fotosBijlagen || [])],
       ...(extra.bron ? { viaAi: extra.bron, nogNavragen: extra.ontbreekt || [], origineel: extra.origineel } : {}),
     };
     setAanvragen((o) => [nieuw, ...o]);
@@ -5692,6 +5674,17 @@ function AppKern({ sync }) {
     meld(`${nr} staat klaar bij Planning.`);
     return nr;
   };
+
+  const dienVerhuur = (f) => {
+    const hoogste = aanvragen.reduce((m,a)=>Math.max(m,Number(String(a.nr).match(/(\d+)$/)?.[1]||0)),340);
+    const nr=`VH-${VANDAAG_ISO.slice(0,4)}-${String(hoogste+1).padStart(4,'0')}`;
+    const nieuw={ nr, type:'gepland', dienst:'verhuur', status:'nieuw', klant:f.klant, titel:`Verhuur · ${f.categorie}`, binnen:'zojuist', werk:'Machineverhuur', asset:'VERHUUR', product:'Niet van toepassing', asn:'n.v.t.', crew:[], middelen:[f.categorie], uren:8, manuren:0, blokkades:[], aandacht:['Beschikbaarheid, prijs, voorwaarden en eventueel bedieningscertificaat bevestigen'], contact:f.contact, tel:f.tel||'', email:f.email, locatie:f.opmerking||'Nog vast te stellen', datumWens:f.van, datumTot:f.tot, bediening:f.bediening, transport:f.transport, besloten:false, atex:false, paspoort:false, omschrijving:f.opmerking||''};
+    setAanvragen(x=>[nieuw,...x]); meld(`Verhuuraanvraag ${nr} voor ${f.categorie} opgeslagen en zichtbaar in Planning.`);return nr;
+  };
+  const startAanvraag = (mode='gepland',werksoort='') => {
+    setWizardMode(mode); setWizardWerk(werksoort||''); setKlantScherm('wizard'); setRol('klant');
+  };
+  const openVerhuur = () => { setSitePagina('verhuur');setKlantScherm('website');setRol('klant'); };
 
   const planIn = (a, wagen, dagen, mensen) => {
     const toegewezen = (mensen || []).filter(Boolean);
@@ -5771,12 +5764,12 @@ function AppKern({ sync }) {
 
   const factureerOpdracht = (opdrachtNr) => {
     setBonnen((lijst) => lijst.map((b) => (b.opdrachtNr === opdrachtNr && b.status === "getekend" ? { ...b, status: "gefactureerd" } : b)));
-    meld(`Verzamelfactuur voor ${opdrachtNr} als concept naar SnelStart.`);
+    meld(`Verzamelfactuur voor ${opdrachtNr} als concept geregistreerd (geen boekhoudkoppeling actief).`);
   };
 
   const behandelAanvraag = (nr, status, notitie) => {
     setAanvragen((o) => o.map((x) => (x.nr === nr ? { ...x, status, notitiePlanning: notitie } : x)));
-    meld(status === "afgewezen" ? `${nr} afgewezen — de klant krijgt bericht met de reden.` : `${nr}: aanvullende informatie opgevraagd bij de klant.`);
+    meld(status === "afgewezen" ? `${nr} afgewezen in Planning — klant nog persoonlijk informeren.` : `${nr}: vervolgcontact nodig — aanvraag gemarkeerd; geen bericht automatisch verstuurd.`);
   };
 
   const zetMedewerker = (p) => {
@@ -5821,7 +5814,7 @@ function AppKern({ sync }) {
 
   const factureer = (nr) => {
     setBonnen((o) => o.map((b) => (b.nr === nr ? { ...b, status: "gefactureerd" } : b)));
-    meld(`${nr} als conceptfactuur naar SnelStart.`);
+    meld(`${nr} als conceptfactuur geregistreerd (geen boekhoudkoppeling actief).`);
   };
 
   const volgBon = bonnen.find((b) => b.nr === volgNr);
@@ -5830,87 +5823,42 @@ function AppKern({ sync }) {
     ? { gepland: 1, uitvoering: 2, getekend: 3, gefactureerd: 4 }[volgBon.status]
     : volgAanvraag ? (volgAanvraag.status === "nieuw" ? 0 : 1) : -1;
 
-  const rollen = [["klant", "Klant", Globe], ["planning", "Planning", Inbox], ["ploeg", "Ploeg", HardHat], ["directie", "Directie", TrendingUp]];
+  const navigatie = [
+    ['cockpit','Overzicht',Layers],['planning','Planning',CalendarDays],['ploeg','Werkbonnen',HardHat],
+    ['compliance','Compliance',ShieldCheck],['klant','Klant & website',Globe],['directie','Directie',TrendingUp]
+  ];
+  const navKnop = ([id,naam,Icon]) => <button key={id} onClick={()=>{setRol(id);setMenuOpen(false)}} className={'cw-nav-item '+(rol===id?'active':'')} aria-current={rol===id?'page':undefined}><Icon size={16}/>{naam}</button>;
 
-  return (
-    <div style={{ fontFamily: "'Inter', sans-serif" }}>
-      <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;700&display=swap');
-        @media (prefers-reduced-motion: reduce) { .animate-ping { animation: none; } * { transition: none !important; } }
-      `}</style>
-
-      {/* Demobalk — hoort niet bij het product */}
-      <div style={{ background: "#0E1216" }}>
-        <div className="max-w-6xl mx-auto px-3 py-2 flex flex-wrap items-center gap-2">
-          <SyncBadge status={sync.status} aanwezig={sync.info.aanwezig} wachtend={sync.wachtend} />
-          <div className="flex gap-1">
-            {rollen.map(([id, l, I]) => (
-              <button key={id} onClick={() => setRol(id)} className="flex items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-bold"
-                style={{ background: rol === id ? C.oranje : "#1C2229", color: rol === id ? "#fff" : "#9AA3AD" }}>
-                <I size={13} /> {l}
-              </button>
-            ))}
-          </div>
-          <button onClick={() => setBeheerOpen(!beheerOpen)} className="rounded-md px-2 py-1.5 text-xs font-bold" style={{ background: "#1C2229", color: "#9AA3AD" }} aria-label="Beheer">⋯</button>
-          <div className="flex items-center gap-1 ml-auto overflow-x-auto">
-            {KETEN.map((k, i) => (
-              <React.Fragment key={k.id}>
-                <span className="text-xs font-semibold rounded px-2 py-1 whitespace-nowrap"
-                  style={{ background: i === ketenStap ? C.oranje : i < ketenStap ? "#1F9D55" : "#1C2229", color: i <= ketenStap ? "#fff" : "#5A6572" }}>
-                  {k.l}
-                </span>
-                {i < KETEN.length - 1 && <ChevronRight size={11} className="shrink-0" style={{ color: "#39434F" }} />}
-              </React.Fragment>
-            ))}
-          </div>
-        </div>
-        {beheerOpen && (
-          <div className="max-w-6xl mx-auto px-3 pb-2">
-            <div className="rounded-md px-3 py-2.5 text-xs flex flex-wrap items-center gap-2" style={{ background: "#1C2229", color: "#9AA3AD" }}>
-              <span>Open een andere rol op een tweede scherm of telefoon — wijzigingen verschijnen live:</span>
-              {ROLLEN.map((r) => <a key={r} href={`#/${r}`} target="_blank" rel="noreferrer" className="underline font-semibold" style={{ color: "#fff" }}>{ROLNAMEN_DEMO[r]}</a>)}
-              <span className="ml-auto flex gap-2">
-                <a href="/api/export" className="rounded px-2.5 py-1 font-bold" style={{ background: C.staal, color: "#fff" }}>Export (JSON)</a>
-                <button onClick={async () => { if (confirm("Alle gegevens terugzetten naar de demo-startsituatie? Dit geldt voor alle gebruikers.")) { try { await sync.reset(); toon("Demo teruggezet naar de startsituatie."); } catch (e) { toon("Reset niet gelukt: " + e.message); } } }}
-                  className="rounded px-2.5 py-1 font-bold" style={{ background: C.roodDiep, color: "#fff" }}>Demo resetten</button>
-              </span>
-            </div>
-          </div>
-        )}
-        {melding && (
-          <div className="max-w-6xl mx-auto px-3 pb-2">
-            <div className="rounded-md px-3 py-2 text-xs font-semibold flex items-center gap-2" style={{ background: "#14301F", color: "#7FD6A4" }}>
-              <CheckCircle2 size={14} /> {melding}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {rol === "klant" && klantScherm === "website" && (
-        <Website naarWizard={(m) => { setWizardMode(m); setKlantScherm("wizard"); }} naarPortaal={() => setKlantScherm("portaal")} />
-      )}
-      {rol === "klant" && klantScherm === "wizard" && (
-        <Wizard startMode={wizardMode} terug={() => setKlantScherm("website")} dienIn={dienIn} />
-      )}
-      {rol === "klant" && klantScherm === "portaal" && (
-        <Portaal bonnen={bonnen} opdrachten={opdrachten} terug={() => setKlantScherm("website")} />
-      )}
-
-      {rol === "planning" && (
-        <Planbord dienIn={dienIn} aanvragen={aanvragen} bonnen={bonnen} bezetting={bezetting} reserveringen={reserveringen}
-          opdrachten={opdrachten} medewerkers={medewerkers} materieel={materieel} planIn={planIn}
-          factureer={factureer} factureerOpdracht={factureerOpdracht} behandelAanvraag={behandelAanvraag}
-          geefVrij={geefVrij} zetReservering={zetReservering} verwijderReservering={verwijderReservering}
-          zetMedewerker={zetMedewerker} zetMaterieel={zetMaterieel} zetOpdracht={zetOpdracht} />
-      )}
-
-      {rol === "ploeg" && (
-        <WerkbonApp bonnen={bonnen} opdrachten={opdrachten} startBon={startBon} tekenBon={tekenBon} tekenWeekstaat={tekenWeekstaat} rondDagAf={rondDagAf} offline={offline} zetOffline={setOffline} />
-      )}
-
-      {rol === "directie" && (
-        <Directie bonnen={bonnen} aanvragen={aanvragen} bezetting={bezetting} materieel={materieel} info={sync.info} />
-      )}
+  return <div className="cw-app" style={{fontFamily:"'Inter',sans-serif"}}>
+    <header className="cw-shell"><div className="cw-nav-wrap">
+      <button className="cw-brand" onClick={()=>setRol('cockpit')} title="Naar Clearwork overzicht">
+        <img className="cw-brand-mark" src="/clearwork-symbol.svg" alt=""/>
+        <div><div className="cw-brand-name">clearwork<span style={{color:'#2d885b'}}>.</span></div><div className="cw-brand-tag">INDUSTRIAL OPERATIONS</div></div>
+        <div className="cw-brand-split"/>
+        <img className="cw-brand-company" src="/industrie-service-logo.png" alt="Industrie Service B.V."/>
+      </button>
+      <nav className="cw-nav-items" aria-label="Hoofdnavigatie">{navigatie.map(navKnop)}<a className="cw-nav-item cw-workspace-entry" href="/workspace"><Briefcase size={16}/> Werkruimte V5</a></nav>
+      <div className="cw-nav-right"><span className={'cw-sync '+(offline?'offline':'')} title={`${sync.wachtend||0} wachtende synchronisaties`}><i className="cw-sync-dot"/>{offline?'Offline':sync.status==='synchroniseren'?'Synchroniseren':'Live'}</span>
+      <button onClick={()=>setBeheerOpen(x=>!x)} className="cw-icon-btn" title="Beheer en export" aria-label="Beheer"><Settings2 size={17}/></button>
+      <div className="cw-avatar" title="Industrie Service demonstratie">IS</div>
+      <button className="cw-icon-btn cw-mobile-menu" onClick={()=>setMenuOpen(x=>!x)} aria-label="Open navigatie"><Menu size={19}/></button></div>
     </div>
-  );
+    {menuOpen&&<nav className="cw-mobile-links" aria-label="Mobiele navigatie">{navigatie.map(navKnop)}<a className="cw-nav-item cw-workspace-entry" href="/workspace"><Briefcase size={16}/> Werkruimte V5</a></nav>}
+    {beheerOpen&&<div className="cw-shell-extra"><div className="cw-shell-extra-inner"><span>Appgegevens en beheer (demo)</span>
+      <a href="/api/export" title="Download volledige JSON backup">Export JSON</a>
+      {ROLLEN.map(r=><a key={r} href={`#/${r}`} target="_blank" rel="noreferrer">{r}</a>)}
+      <button className="cw-danger-action" onClick={async()=>{if(confirm('Alle demo-gegevens terugzetten? Dit beïnvloedt alle gebruikers.'))try{await sync.reset();toon('Demo opnieuw geïnitialiseerd.')}catch(e){toon('Reset geweigerd: '+e.message)}}}>Demo resetten</button>
+    </div></div>}
+    </header>
+    <div className="cw-notice">VOLLEDIGE V4-DEMO · Alle oorspronkelijke modules zijn beschikbaar · De beveiligde V5-opdrachten gebruiken een afzonderlijke database · Geen formele veiligheidsvrijgave <a href="/workspace" style={{marginLeft:12,fontWeight:800,textDecoration:"underline"}}>Open V5-werkruimte</a></div>
+    {melding&&<div className="cw-toast" role="status"><CheckCircle2 size={19}/>{melding}<button onClick={()=>setMelding(null)} aria-label="Melding sluiten"><X size={15}/></button></div>}
+    {rol==='cockpit'&&<CommandCenter data={sync.state} info={sync.info} setRol={setRol} startAanvraag={startAanvraag} openVerhuur={openVerhuur}/>}
+    {rol==='compliance'&&<ComplianceCenter medewerkers={medewerkers} materieel={materieel} aanvragen={aanvragen} setRol={setRol}/>}
+    {rol==='klant'&&klantScherm==='website'&&<Website startPagina={sitePagina} naarWizard={startAanvraag} naarPortaal={()=>setKlantScherm('portaal')} dienVerhuur={dienVerhuur}/>}
+    {rol==='klant'&&klantScherm==='wizard'&&<Wizard key={`${wizardMode}-${wizardWerk}`} startMode={wizardMode} startWerk={wizardWerk} terug={()=>setKlantScherm('website')} dienIn={dienIn}/>}
+    {rol==='klant'&&klantScherm==='portaal'&&<Portaal bonnen={bonnen} opdrachten={opdrachten} terug={()=>setKlantScherm('website')}/>}
+    {rol==='planning'&&<Planbord dienIn={dienIn} aanvragen={aanvragen} bonnen={bonnen} bezetting={bezetting} reserveringen={reserveringen} opdrachten={opdrachten} medewerkers={medewerkers} materieel={materieel} planIn={planIn} factureer={factureer} factureerOpdracht={factureerOpdracht} behandelAanvraag={behandelAanvraag} geefVrij={geefVrij} zetReservering={zetReservering} verwijderReservering={verwijderReservering} zetMedewerker={zetMedewerker} zetMaterieel={zetMaterieel} zetOpdracht={zetOpdracht}/>}
+    {rol==='ploeg'&&<WerkbonApp bonnen={bonnen} opdrachten={opdrachten} startBon={startBon} tekenBon={tekenBon} tekenWeekstaat={tekenWeekstaat} rondDagAf={rondDagAf} offline={offline} zetOffline={setOffline}/>}
+    {rol==='directie'&&<Directie bonnen={bonnen} aanvragen={aanvragen} bezetting={bezetting} materieel={materieel} info={sync.info}/>}
+  </div>;
 }

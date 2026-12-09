@@ -5,6 +5,7 @@ import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { openDb, COLLECTIES } from "./db.js";
 import { intake, directieRapport, AI_ACTIEF } from "./ai.js";
+import { workspaceRouter } from "./workspace.js";
 
 const hier = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8080);
@@ -15,6 +16,17 @@ export function maakApp({ dataDir = DATA_DIR } = {}) {
   const db = openDb(dataDir);
   const app = express();
   app.disable("x-powered-by");
+  app.use((req,res,next)=>{
+    res.set({
+      "X-Content-Type-Options": "nosniff",
+      "Referrer-Policy": "strict-origin-when-cross-origin",
+      "X-Frame-Options": "DENY",
+      "Permissions-Policy": "camera=(self), microphone=(), geolocation=()",
+      "Cross-Origin-Resource-Policy": "same-origin",
+    });
+    if(req.path.startsWith('/api/') && !req.path.startsWith('/api/fotos/'))res.set('Cache-Control','no-store');
+    next();
+  });
 
   // Optionele basic auth voor als de app publiek bereikbaar staat.
   const { APP_USER, APP_PASSWORD } = process.env;
@@ -31,6 +43,14 @@ export function maakApp({ dataDir = DATA_DIR } = {}) {
       }
       res.set("WWW-Authenticate", 'Basic realm="Industrie Service"').status(401).send("Inloggen vereist");
     });
+  }
+
+  // Production-ready direction: role-scoped API isolated from the legacy demo API.
+  const workspace = workspaceRouter({dataDir});
+  app.use('/api/workspace', workspace);
+  if(process.env.WORKSPACE_ONLY==='1'){
+    app.use('/api',(req,res,next)=>req.path==='/health'?next():res.status(403).json({fout:'Legacy demo API is uitgeschakeld. Gebruik /api/workspace.'}));
+    app.get('/',(req,res)=>res.redirect('/workspace'));
   }
 
   /* ---------- Live-updates via Server-Sent Events ---------- */
@@ -51,7 +71,7 @@ export function maakApp({ dataDir = DATA_DIR } = {}) {
     req.on("close", () => { luisteraars.delete(res); zend({ type: "aanwezig", aantal: luisteraars.size }); });
   });
 
-  app.get("/api/health", (req, res) => res.json({ ok: true, ai: AI_ACTIEF, versie: "2.0.0" }));
+  app.get("/api/health", (req, res) => res.json({ ok: true, ai: AI_ACTIEF, versie: "5.0.1" }));
 
   app.get("/api/state", (req, res) => {
     const { data, versies } = db.alles();
@@ -92,6 +112,31 @@ export function maakApp({ dataDir = DATA_DIR } = {}) {
     res.set({ "Content-Type": f.mime, "Cache-Control": "public, max-age=31536000, immutable" }).send(Buffer.from(f.data));
   });
 
+  /* ---------- Bijlagen: MSDS / werksituatie; echte bestanden, veilig opgeslagen ---------- */
+  const bijlageMimes = { "application/pdf": ".pdf", "image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp" };
+  app.post("/api/bijlagen", express.raw({ type: Object.keys(bijlageMimes), limit: "10mb" }), (req,res)=>{
+    const mime=(req.headers['content-type']||'').split(';')[0].trim().toLowerCase();
+    if(!Object.hasOwn(bijlageMimes,mime))return res.status(415).json({fout:'Alleen PDF, JPEG, PNG of WebP is toegestaan.'});
+    const b=req.body;
+    if(!Buffer.isBuffer(b)||b.length<8)return res.status(400).json({fout:'Leeg of ongeldig bestand.'});
+    const geldig= mime==='application/pdf'?b.subarray(0,5).toString()==='%PDF-':
+      mime==='image/jpeg'?b[0]===0xff&&b[1]===0xd8:
+      mime==='image/png'?b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])):
+      b.subarray(0,4).toString()==='RIFF' && b.subarray(8,12).toString()==='WEBP';
+    if(!geldig)return res.status(415).json({fout:'Bestandsinhoud komt niet overeen met het opgegeven type.'});
+    const naam=String(req.headers['x-bestandsnaam']||'bijlage').replace(/[^a-zA-Z0-9._ -]/g,'_').slice(0,110);
+    const id=crypto.randomUUID();
+    db.zetBijlage(id,mime,naam,b);
+    res.status(201).json({id,naam,url:`/api/bijlagen/${id}`,mime});
+  });
+  app.get("/api/bijlagen/:id",(req,res)=>{
+    const b=db.bijlage(req.params.id);
+    if(!b)return res.status(404).end();
+    res.set({'Content-Type':b.mime,'Cache-Control':'private, no-store',
+      'Content-Disposition':`attachment; filename="${b.naam.replace(/[\"\\]/g,'_')}"`});
+    res.send(Buffer.from(b.data));
+  });
+
   /* ---------- AI ---------- */
   app.post("/api/ai/intake", express.json({ limit: "1mb" }), async (req, res, next) => {
     try { res.json(await intake(req.body?.tekst)); } catch (e) { next(e); }
@@ -125,7 +170,7 @@ export function maakApp({ dataDir = DATA_DIR } = {}) {
     res.status(err.status || 500).json({ fout: err.message || "Serverfout" });
   });
 
-  app.locals.sluit = () => { clearInterval(hartslag); for (const r of luisteraars) r.end(); db.sluit(); };
+  app.locals.sluit = () => { clearInterval(hartslag); for (const r of luisteraars) r.end(); workspace.close(); db.sluit(); };
   return app;
 }
 

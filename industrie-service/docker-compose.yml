@@ -1,11 +1,11 @@
 services:
   industrie-service:
     build: .
-    image: industrie-service:latest
+    image: clearwork-industrieservice:5.0.1
     container_name: industrie-service
     restart: unless-stopped
     ports:
-      - "${POORT:-8080}:8080"
+      - "127.0.0.1:${POORT:-8090}:8080"
     environment:
       # Optioneel: zet je Anthropic API-sleutel in .env om Claude-AI aan te zetten.
       # Zonder sleutel werkt alles, met regelgebaseerde terugval voor intake en analyse.
@@ -16,6 +16,11 @@ services:
       APP_PASSWORD: ${APP_PASSWORD:-}
       # Zet op 1 in productie om de knop "Demo resetten" uit te schakelen.
       RESET_UIT: ${RESET_UIT:-0}
+      WORKSPACE_ONLY: ${WORKSPACE_ONLY:-0}
+      DEMO_ACCOUNTS: ${DEMO_ACCOUNTS:-0}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+      WORKSPACE_ADMIN_PASSWORD: ${WORKSPACE_ADMIN_PASSWORD:-}
+      WORKSPACE_ADMIN_EMAIL: ${WORKSPACE_ADMIN_EMAIL:-beheer@industrie-service.local}
     volumes:
       - industrie-data:/data
 

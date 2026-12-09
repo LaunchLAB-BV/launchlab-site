@@ -1,78 +1,132 @@
-# Industrie Service 2.0
+# Clearwork × Industrie Service V5.0.1 — Docker-startfout verholpen
 
-Van aanvraag tot factuur in één keten: **klant** (website, intake, portaal), **planning** (planbord, capaciteit, facturatie), **ploeg** (werkbon-app) en **directie** (rendement). Alle rollen werken op dezelfde, opgeslagen data, en wijzigingen verschijnen direct op elk ander scherm.
+## Hotfix 5.0.1 — server startte niet in Docker
 
-## Snel starten met Docker
+De vorige V5.0.0 bevatte `src/services.js` wel, maar kopieerde dit bestand **niet**
+naar de uiteindelijke Docker runtime-image. `server/ai.js` importeert dit bestand,
+waardoor Node bij de containerstart stopte met `ERR_MODULE_NOT_FOUND`.
 
-```bash
-cp .env.example .env          # optioneel: ANTHROPIC_API_KEY invullen voor Claude-AI
-docker compose up -d --build
+**Opgelost in 5.0.1:** de Docker runtime-stage neemt `src/services.js` nu mee.
+Er is ook een **runtime-importcontrole tijdens `docker build`** toegevoegd.
+Dit type fout moet daardoor al bij het bouwen zichtbaar worden, voordat de
+container kan starten. Er zijn geen V4- of V5-functionaliteiten verwijderd.
+
+### Bestaande Docker-installatie bijwerken (poort 8090)
+
+1. Maak voor de zekerheid een back-up van de huidige data en `.env` als die voor je belangrijk zijn.
+2. Pak deze volledige ZIP uit, open PowerShell in de **map `industrie-service`**
+   (waar `docker-compose.yml` staat) en voer uit:
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\scripts\start-workspace-demo.ps1
+   ```
+
+   Dit bouwt de gewijzigde image en **forceert het vervangen van de oude container**.
+   Het bestaande Docker-volume en de bestaande `.env` worden **niet gewist**.
+   De eerste herstelstart kan eventueel met `-NoCache` uitgevoerd worden als Docker
+   toch een oude build blijft gebruiken.
+3. Test `http://localhost:8090/api/health`: verwacht JSON met `"versie":"5.0.1"`.
+   Open `http://localhost:8090/#/cockpit` of `http://localhost:8090/workspace`.
+4. Gaat er iets fout? Bekijk in dezelfde map:
+
+   ```powershell
+   docker compose ps
+   docker compose logs --tail 100 industrie-service
+   ```
+
+**Gebruik geen `docker compose down -v`** bij deze update; die opdracht verwijdert het databasevolume.
+De demo-startscripts zijn uitsluitend voor lokale demonstratie bedoeld en zetten de
+oude, niet rolbeveiligde API aan. Zet deze installatie niet publiek toegankelijk.
+
+---
+
+# Clearwork × Industrie Service V5 — complete V4-functies terug + doorontwikkelde werkruimte
+
+Deze code bouwt aantoonbaar verder op de **door de gebruiker aangeleverde `clearwork-industrieservice-v4(1).zip`**. De oorspronkelijke ruim 5.800 regels React-app in `src/App.jsx` zijn **behouden**: cockpit, meerdaags planbord, aanvragen, medewerkers, materieel, reserveringen, compliance, intake, klantportaal, LMRA, foto's, uren, weekstaten, handtekeningen, PDF-facturen en managementdashboard. Er is geen vervangende statische mock-up gemaakt.
+
+## Waarom functies in V4 verdwenen leken
+
+Het oude script `scripts/start-workspace-demo.ps1` zette `WORKSPACE_ONLY=1`. Daardoor werden vrijwel alle oude V4-endpoints (`/api/state`, `/api/fotos`, `/api/bijlagen` etc.) door de server geweigerd. `/workspace` toonde ook maar een eenvoudige, losstaande opdrachtapp. V5 herstelt de **complete demo** door beide applicaties tegelijk beschikbaar te maken. De lokale startscript-instellingen overrulen `WORKSPACE_ONLY=1` opzettelijk *uitsluitend in een localhost-demo*.
+
+## Starten — Windows / Docker Desktop
+
+Pak de ZIP uit en open PowerShell in de map met `docker-compose.yml`:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\start-workspace-demo.ps1
 ```
 
-Open daarna <http://localhost:8080>. De data staat in het Docker-volume `industrie-data` en blijft bewaard bij een herstart of update.
+De Windows-demo-startscripts zetten lokaal `POORT=8090`, `WORKSPACE_ONLY=0` en `DEMO_ACCOUNTS=1`, ook wanneer een oude `.env` nog een V4-instelling heeft. Ze overschrijven **geen** bestaande wachtwoorden, sleutels of `.env`-bestand. Het Docker-Compose-volume blijft bestaan; bestaande gegevens worden niet gewist. De Dockerpoort is uitsluitend aan `127.0.0.1:8090` gekoppeld.
 
-Rechtstreeks openen per rol (ook op een tweede scherm of telefoon):
+**Open:**
 
-| Rol | URL |
+| Link | Doel |
 |---|---|
-| Klant | `http://<host>:8080/#/klant` |
-| Planning | `http://<host>:8080/#/planning` |
-| Ploeg (werkbon-app, te installeren als app) | `http://<host>:8080/#/ploeg` |
-| Directie | `http://<host>:8080/#/directie` |
+| `http://localhost:8090/workspace` | Beveiligde V5-werkruimte, inloggen met rol |
+| `http://localhost:8090/#/cockpit` | Volledige oorspronkelijke cockpit |
+| `http://localhost:8090/#/planning` | Uitgebreid V4-planbord inclusief medewerkers, machines en facturatie |
+| `http://localhost:8090/#/ploeg` | V4 werkbonnen, LMRA, foto's, weekstaten, handtekeningen |
+| `http://localhost:8090/#/compliance` | V4-certificaat- en keuringsregister |
+| `http://localhost:8090/#/klant` | V4-klantportaal, aanvragen, verhuur |
+| `http://localhost:8090/#/directie` | V4-rapportage en conceptfacturen |
 
-## Wat is er nieuw ten opzichte van de demo
+**Lokale demoaccounts** (uitsluitend voor fictieve gegevens): `werkvoorbereiding@demo.clearwork.local`, `binnendienst@demo.clearwork.local`, `buitendienst@demo.clearwork.local`, `klant@demo.clearwork.local`, `management@demo.clearwork.local`. Wachtwoord voor alle vijf: `ClearworkDemo2026!`.
 
-- **Echte opslag.** Een SQLite-database in `/data` vervangt de React-state, die bij elke refresh leeg was.
-- **Live synchronisatie.** Wat de klant indient staat meteen op het planbord. Tekent de ploeg een bon, dan ziet de directie dat direct. Linksboven staat de status (`Live · 3 online`).
-- **AI-intake (Claude).** Plak een mail, telefoonnotitie of specificatie:
-  - in het klantformulier: AI vult de vier stappen in, en de klant controleert alleen;
-  - op het planbord (*Mail of telefoonnotitie → aanvraag*): de aanvraag wordt meteen klaargezet, met wat nog nagevraagd moet worden en de originele tekst.
-- **AI-analyse voor de directie.** Na *Analyseer actuele cijfers* krijg je een samenvatting en de acties met de meeste impact op marge en cashflow.
-- **Echte foto's in de werkbon.** De camera van de telefoon wordt gebruikt. Foto's worden op het toestel verkleind, op de server opgeslagen en staan in het **PDF-opleverrapport** en in het klantportaal.
-- **Echte offline-modus.** Zonder bereik werkt de werkbon-app door. Wijzigingen staan in een wachtrij op het toestel en gaan automatisch naar de server zodra er weer verbinding is. Met de knop *Online/Offline* simuleer je dit.
-- **PWA.** De werkbon-app is te installeren op het startscherm en opent ook zonder verbinding.
-- **Live activiteitenlog** voor alle rollen, **JSON-export** en **demo-reset** (menu `⋯`).
+Bij een eerdere demo met een bestaande werkruimtedatabase worden er geen accounts of opdrachten overschreven. Voor een frisse demo kun je een nieuwe lokale projectmap/volume gebruiken; verwijder niet zomaar je bestaande volume met gegevens.
 
-Zonder API-sleutel blijft alles werken: de intake en de analyse vallen terug op regelherkenning, en de app laat zien welke bron gebruikt is.
+## V5: vijf werkruimten met echte server-side rechten
 
-## Configuratie (`.env`)
-
-| Variabele | Standaard | Betekenis |
+| Rol | Functionele onderdelen | Rechten |
 |---|---|---|
-| `POORT` | `8080` | Poort op de host |
-| `ANTHROPIC_API_KEY` | leeg | Zet Claude-AI aan voor intake en analyse |
-| `AI_MODEL` | `claude-opus-5-5` | Claude-model |
-| `APP_USER` / `APP_PASSWORD` | leeg | Basic-auth op de hele app; gebruik dit als hij publiek bereikbaar is |
-| `RESET_UIT` | `0` | Zet op `1` in productie om *Demo resetten* uit te schakelen |
+| Werkvoorbereiding | aanvragen beoordelen, technische scope, vergunningstatus, risico's, materieelkeuze, controle na uitvoering, dossiers en planning | interne opdrachten inzien; inhoud voorbereiden; vrijgeven volgens statusflow |
+| Binnendienst | aanvragen, klantenregister, dag/weekplanning, medewerkers toewijzen, materieel beheren, dossier en administratieve afronding | interne opdrachten en assets beheren; faseovergangen overeenkomstig rol |
+| Buitendienst | persoonlijke planning, opgedragen werk, LMRA, digitale werkbon met uren, uitgevoerd werk, materiaal en afwijkingen, bestanden en notities | alleen **eigen toegewezen** opdrachten; alleen eigen werkbon schrijven; geen andere personeelsdossiers |
+| Klant | aanvragen indienen, status volgen, vrijgegeven documenten, gedeelde opmerkingen, PDF/foto upload | alleen **eigen klantcode**; geen interne documenten, materieel, risicodetails of werkbonnen |
+| Management | actuele operationele KPI's, uren, keuringrisico's, audittrail, accounts, opdrachten en resourceoverzicht | management- en gebruikersbeheer; niet onbeperkt operationeel wijzigen |
 
-Bouwen achter een bedrijfsproxy met een eigen CA-certificaat:
+### Nieuwe V5-functionaliteit
+
+- **Herkenbare navigatie:** vanuit de beveiligde werkruimte naar zes volledige V4-demomodules, en vanuit de oude cockpit naar V5. Dit zijn duidelijke gescheiden datastores totdat de migratie veilig is afgerond.
+- **Operatief dashboard** met live opdrachtstatistieken en recente werkvoorraad (uit de beveiligde V5-database).
+- **Klantenregister** en opdrachtformulier met selectie van klantcode.
+- **Dag/weekplanning** met conflictcontrole op dubbele toewijzing van medewerkers/materieel, status en keuring op uitvoeringsdatum.
+- **Materieelregister** met keuringdatum, status en beheeracties; toewijzing op opdrachtniveau.
+- **Digitale V5-werkbon** voor de toegewezen medewerker: LMRA-checklist, uren (0–24), werkzaamheden, materiaalverbruik en afwijkingen. Eerst opslaan, daarna fasewissel. Geen automatische veiligheidsvrijgave.
+- **Per-opdracht dossiers**: PDF/JPEG/PNG/WebP-bestanden max. 10 MB in `workspace.db`, binaire contentcheck, alleen na authenticatie ophalen; klant ziet uitsluitend vrijgegeven of zelf geüploade documenten.
+- **Per-opdracht opmerkingen** met interne of klantzichtbare berichten; rollen en klantscheiding worden op serverniveau toegepast.
+- **Versiebeveiliging** op opdracht- en werkbonupdates; alle belangrijke acties worden gelogd.
+- **V5-demo-voorbeelden** worden alleen op een lege database en bij ingeschakelde lokale demoaccounts aangemaakt. Geen echte industriële data.
+- **Offline-cache v5** voorkomt dat `/workspace` per ongeluk de oude V4-startpagina uit cache toont. De V5-werkruimte vereist online verbinding.
+
+### Functionele status — zorgvuldig onderscheid
+
+**Behouden in oorspronkelijke V4-demo, nog niet beveiligd geïntegreerd:** uitgebreide capaciteit/planning met weekstaten, lange-termijnreserveringen, klant/fabriekspaspoort, PDF-facturen, AI-intake, formele documenten, geavanceerde compliance-regelmotor en offline werkbonfunctionaliteit.
+
+**Nieuw in beveiligde V5:** bovengenoemde dagplanning, assetregister, LMRA/uren-werkbon, bestanden, opmerkingen, klantgebonden taken, KPI's en gebruikersbeheer. **V4 en V5 schrijven nog niet naar één gezamenlijke database.** De koppelingen tussen de twee omgevingen zijn voor de demo navigatielinks, geen live synchronisatie. Dat is nodig om te voorkomen dat bestaande, onvoldoende afgeschermde V4-collecties klant- of personeelsdata lekken.
+
+**Nog te bouwen voor productie:** veilige migratie van alle V4-records naar V5 met behoud van relaties; echte meerdaagse inzet en planningsslots; certificaatregels per medewerker én opdracht; klantacceptatie/handtekening met rechtsgeldige audit; offline sync met conflictoplossing; tenantisolatie; SSO/MFA, back-ups met hersteltests, antivirus/DLP, AVG/retentie, logging, rate limiting, robuuste secretopslag, securityreview en daadwerkelijke boekhoudkoppeling. **Niet publiek inzetten met persoonsgegevens of bedrijfskritische informatie**.
+
+## Techniek en testen
+
+- Frontend: React + Vite + CSS
+- API: Express op containerpoort 8080, lokaal gepubliceerd als `127.0.0.1:8090`
+- Opslag: `server/db.js` (V4-collecties in SQLite) en `server/workspace.js` (V5-recordniveau in `workspace.db`). Beide persistent via `industrie-data` Docker-volume.
+- AI-intake werkt regelgebaseerd zonder sleutel, als in V4; externe AI alleen bij configuratie van `ANTHROPIC_API_KEY`.
+- PWA-serviceworker cachet statische assets, geen API-responses of klantdata. V5 behoeft online server; V4 heeft eigen offline wachtrij.
+
+Op eigen ontwikkelsysteem met Node.js 22.13+:
 
 ```bash
-docker build --secret id=extra_ca,src=/pad/naar/ca.crt -t industrie-service .
+npm ci
+npm test
+npm run build
+npm run dev
 ```
 
-## Ontwikkelen
+`npm test` omvat V4-API-tests en nieuwe V5-domein-/rechtenregels. `npm run build` valideert de React-frontend. **In de leveromgeving was externe npm-package-installatie niet beschikbaar**; syntaxis van JSX en de server is gecontroleerd en los uitvoerbare Node/SQLite-tests zijn geslaagd, maar een volledige build of end-to-end Docker-browsertest is hier niet geverifieerd. Zie `TESTPLAN-V5.md` voor tests op je eigen machine.
 
-```bash
-npm install
-npm run dev      # API op :8080 + Vite op :5173 (met proxy naar /api)
-npm test         # API-tests
-npm run build && npm start
-```
+## Veilig starten in een andere omgeving
 
-Vereist Node 22.13 of nieuwer (dit project gebruikt de ingebouwde `node:sqlite`, dus er is geen native build nodig).
+Voor productie altijd `WORKSPACE_ONLY=1`, `DEMO_ACCOUNTS=0`, `RESET_UIT=1`, sterke account-credentials, HTTPS reverse proxy, niet-publieke API, netwerkbeveiliging en een aanvullende security review. Gebruik dan **niet** de demo-startscripts: deze schakelen de oude onbeveiligde V4-collecties bewust in. Zie `.env.production.example` als uitgangspunt, geen productiegarantie.
 
-## Opbouw
-
-```
-server/index.js   Express: REST-API, live-updates (SSE), foto's, export/reset, statische frontend
-server/db.js      SQLite-opslag: collecties (JSON + versie), activiteitenlog, foto's
-server/ai.js      Claude-intake en directie-analyse met structured outputs + regelgebaseerde terugval
-src/App.jsx       De applicatie (alle rollen)
-src/sync.js       Gedeelde state: server-sync, SSE, offline-wachtrij, foto-upload
-public/           PWA-manifest, service worker, icoon
-```
-
-API in het kort: `GET /api/state`, `PUT /api/state/:collectie`, `GET /api/events` (SSE), `POST /api/meld`, `POST /api/fotos`, `GET /api/fotos/:id`, `POST /api/ai/intake`, `POST /api/ai/rapport`, `GET /api/export`, `POST /api/reset`, `GET /api/health`.
-
-> Synchronisatie gebeurt per collectie: wie het laatst opslaat, wint. Dat is ruim voldoende voor een team dat samenwerkt, maar is geen volledige conflictafhandeling.
+**Bij een bestaande installatie:** back-up vóór migratie: `docker compose stop` en maak een gecontroleerde kopie van het Docker-volume `industrie-data` en de oude `.env`. De wijzigingen zijn schema-additief, maar een geteste migratie/rollback is nog geen onderdeel van V5.

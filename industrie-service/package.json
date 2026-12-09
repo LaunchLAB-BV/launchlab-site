@@ -1,13 +1,13 @@
 {
-  "name": "industrie-service",
-  "version": "2.0.0",
+  "name": "clearwork-industrieservice",
+  "version": "5.0.1",
   "private": true,
   "type": "module",
-  "description": "Industrie Service — intake, planning, werkbon, facturatie en klantportaal in één keten",
+  "description": "Clearwork Industrie Service — multimodale intake, compliance, capaciteitsplanning, werkbonnen en klantportaal",
   "scripts": {
     "dev": "concurrently -k -n api,web -c blue,magenta \"node --disable-warning=ExperimentalWarning --watch server/index.js\" \"vite\"",
     "build": "vite build",
-    "start": "NODE_ENV=production node --disable-warning=ExperimentalWarning server/index.js",
+    "start": "node --disable-warning=ExperimentalWarning server/index.js",
     "test": "node --disable-warning=ExperimentalWarning --test server/*.test.js"
   },
   "engines": {

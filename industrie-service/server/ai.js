@@ -1,6 +1,7 @@
 // AI-functies. Werkt met Claude als ANTHROPIC_API_KEY (of een andere Anthropic-credential) is gezet;
 // zonder sleutel valt alles terug op een regelgebaseerde parser, zodat de app altijd bruikbaar blijft.
 import Anthropic from "@anthropic-ai/sdk";
+import { DIENSTEN } from "../src/services.js";
 
 const MODEL = process.env.AI_MODEL || "claude-opus-5-5";
 
@@ -9,7 +10,7 @@ const client = AI_ACTIEF ? new Anthropic() : null;
 
 const ASSETS = ["TK-101", "R-301", "P-204", "WB-12", "RIO-N"];
 const PRODUCTEN = ["Natronloog 50% (NaOH)", "Koelwaterslib", "Zwavelhoudende slurry", "Proceswater / spoelwater", "Anders / nog onbekend"];
-const WERKSOORTEN = ["vacuum", "hogedruk", "combi", "riool"];
+const WERKSOORTEN = DIENSTEN.map((d) => d.id);
 const PBM = ["Helm", "Veiligheidsbril", "Gehoorbescherming", "Veiligheidsschoenen S3", "Lange kleding", "Hi-vis hesje", "Haarnet", "Gelaatsscherm", "Zuurpak"];
 const GEVAREN = ["O2-tekort", "H2S", "CO", "Explosiegevaar (LEL)", "Restproduct", "Hitte"];
 
@@ -51,13 +52,14 @@ const INTAKE_SCHEMA = {
     "goedkeurderTel", "zekerheid", "ontbreekt", "samenvatting"],
 };
 
-const INTAKE_SYSTEEM = `Je bent de intake-assistent van een Nederlands industrieel reinigingsbedrijf (vacuümzuigen, hogedruk spuiten, combiwagens, rioolreiniging) op chemieterreinen.
+const INTAKE_SYSTEEM = `Je bent de intake-assistent van Industrie Service B.V., een allround industrieel dienstverlener in Farmsum. De diensten omvatten industriële reiniging, filtertechniek, vuurvastwerk, montage en demontage, slopen en grondverzet, terreinonderhoud, winterdienst, veegwerk en reinigen van festivalterreinen.
 Je leest een mail, telefoonnotitie of specificatie van een klant en zet die om naar het intakeformulier.
 Regels:
 - Vul alleen in wat uit de tekst blijkt of er ondubbelzinnig uit volgt. Onbekend = lege string of lege lijst. Verzin geen namen, nummers of telefoonnummers.
 - mode is "spoed" bij stilstand, lekkage, storing of 'zo snel mogelijk'; anders "gepland".
 - Installaties van de vaste klant NoordChem: TK-101 opslagtank natronloog, R-301 reactor (hal 3), P-204 koelwaterpomp, WB-12 warmtewisselaar, RIO-N riool noordterrein. Kies OVERIG als het een andere installatie is.
-- werksoort: vacuum = zuigen van slib/sediment/vloeistof; hogedruk = spuiten/ontkoppen; combi = zuigen én spuiten (tanks, reactors met aankoeking); riool = putten en leidingen.
+- werksoort: kies uit ${WERKSOORTEN.join(", ")}; gebruik vacuum voor zuigwerk; hogedruk voor spuiten; combi voor zuigen en spuiten; riool voor riolen/putten; filter voor filterwissels; vuurvast voor hittebestendige bekleding; demontage voor demonteren of monteren; sloop voor slopen/graven/sorteren; terrein voor groen en terreinonderhoud; vegen voor veegmachines; winter voor gladheidsbestrijding; festival voor festivalterreinen.
+- Leg materieel en benodigde bevoegdheden niet automatisch vast bij specialistisch werk. Vermeld ontbrekende werkopname, lokale vergunningen en scope in "ontbreekt".
 - besloten = ja als er in een tank, reactor, vat of put moet worden binnengegaan of als er een mangat is.
 - Zet in 'ontbreekt' wat de planner nog moet navragen (max. 5 punten), in de toon van een collega.
 Antwoord uitsluitend in het gevraagde JSON-formaat.`;
@@ -71,10 +73,18 @@ export function intakeZonderAi(tekst) {
   const l = t.toLowerCase();
   const heeft = (...w) => w.some((x) => l.includes(x));
   const asset = ASSETS.find((a) => l.includes(a.toLowerCase())) || (heeft("tank", "reactor", "pomp", "riool", "warmtewisselaar") ? "OVERIG" : "");
-  const werksoort = heeft("combi", "zuigen en spuiten", "zuigen + spuiten") ? "combi"
+  const werksoort = heeft("vuurvast", "refractory", "ovenbekleding") ? "vuurvast"
+    : heeft("filtertechniek", "filterwissel", "filters vervangen", "filters wisselen") ? "filter"
+    : heeft("festival", "evenemententerrein") ? "festival"
+    : heeft("winterdienst", "sneeuwruimen", "gladheid", "strooien") ? "winter"
+    : heeft("veegmachine", "veegwerk", "vegen", "straatvegen") ? "vegen"
+    : heeft("groenvoorziening", "terreinonderhoud", "gras maaien", "onkruid") ? "terrein"
+    : heeft("sloopwerk", "slopen", "ontgraven", "grondverzet", "graafwerk", "sorteren") ? "sloop"
+    : heeft("demonteren", "demontage", "monteren", "montage") ? "demontage"
+    : heeft("combi", "zuigen en spuiten", "zuigen + spuiten") ? "combi"
     : heeft("riool", "put ") ? "riool"
-      : heeft("hogedruk", "spuiten", "ontkop") ? "hogedruk"
-        : heeft("zuig", "vacu", "slib", "sediment") ? "vacuum" : "";
+    : heeft("hogedruk", "spuiten", "ontkop") ? "hogedruk"
+    : heeft("zuig", "vacu", "slib", "sediment") ? "vacuum" : "";
   const product = heeft("natronloog", "naoh") ? PRODUCTEN[0] : heeft("koelwater") ? PRODUCTEN[1] : heeft("zwavel", "slurry") ? PRODUCTEN[2]
     : heeft("proceswater", "spoelwater") ? PRODUCTEN[3] : "";
   const tel = zoek(/(0\d[\d\s-]{8,12}\d)/, t);
@@ -85,10 +95,13 @@ export function intakeZonderAi(tekst) {
   const po = zoek(/\b((?:PO|P\.O\.)[\s:#-]*\d[\w-]{3,})/i, t) || zoek(/(?:inkoopnummer|bestelnummer)[\s:#-]*([A-Z0-9-]{4,})/i, t);
   const gevaren = GEVAREN.filter((g) => l.includes(g.toLowerCase().split(" ")[0]));
   const ontbreekt = [];
-  if (!asset) ontbreekt.push("Om welke installatie gaat het precies?");
-  if (!product) ontbreekt.push("Welk product zit erin — is er een MSDS?");
-  if (!tel) ontbreekt.push("Telefoonnummer van de goedkeurder op locatie");
-  if (!heeft("mangat", "besloten", "binnen")) ontbreekt.push("Moet er in de installatie worden binnengegaan (besloten ruimte)?");
+  const specialistisch = werksoort && !["vacuum","hogedruk","combi","riool"].includes(werksoort);
+  if (!asset && !specialistisch) ontbreekt.push("Om welke installatie gaat het precies?");
+  if (!product && !specialistisch) ontbreekt.push("Welk product zit erin — is er een MSDS?");
+  if (!tel) ontbreekt.push("Telefoonnummer van de contactpersoon op locatie");
+  if (!werksoort) ontbreekt.push("Welke industriële dienst of machine is nodig?");
+  if (specialistisch) ontbreekt.push("Scope, competenties, werkvergunningen en benodigd materieel ter plaatse bevestigen");
+  if (!specialistisch && !heeft("mangat", "besloten", "binnen")) ontbreekt.push("Moet er in de installatie worden binnengegaan (besloten ruimte)?");
   return {
     mode: heeft("spoed", "stil", "lek", "storing", "z.s.m", "zo snel mogelijk", "acuut") ? "spoed" : "gepland",
     fabriek: bedrijf, contact: naam, afdeling: zoek(/((?:poort|gate)\s*\d+[^\n.]*)/i, t), werktijden: zoek(/(\d{1,2}[:.]\d{2}\s*[-–]\s*\d{1,2}[:.]\d{2})/, t),

@@ -186,3 +186,13 @@ export async function aiIntake(tekst) {
 export async function aiRapport(kpis) {
   return api("/api/ai/rapport", { method: "POST", body: JSON.stringify({ kpis }) });
 }
+
+/* Werksituatiefoto's en veiligheidsinformatiebladen met controle op de server. */
+export async function uploadBijlage(bestand) {
+  if (!bestand || bestand.size > 10 * 1024 * 1024) throw new Error('Bestand mag maximaal 10 MB zijn.');
+  const toegelaten=['application/pdf','image/jpeg','image/png','image/webp'];
+  if(!toegelaten.includes(bestand.type))throw new Error('Gebruik PDF, JPEG, PNG of WebP.');
+  const r=await fetch('/api/bijlagen',{method:'POST',headers:{'Content-Type':bestand.type,'X-Bestandsnaam':bestand.name},body:bestand});
+  if(!r.ok){const response=await r.json().catch(()=>({}));throw new Error(response.fout||'Upload mislukt.');}
+  return r.json();
+}

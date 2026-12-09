@@ -1,10 +1,10 @@
 {
-  "name": "Industrie Service",
-  "short_name": "IS Werkbon",
-  "start_url": "/#/ploeg",
+  "name": "Clearwork · Industrie Service",
+  "short_name": "Clearwork IS",
+  "start_url": "/#/cockpit",
   "display": "standalone",
-  "background_color": "#0E1216",
-  "theme_color": "#171D24",
+  "background_color": "#F5F7F8",
+  "theme_color": "#133E32",
   "lang": "nl",
   "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
 }
