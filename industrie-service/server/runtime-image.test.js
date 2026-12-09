@@ -35,5 +35,6 @@ test('version and exposed local Docker port remain consistent', () => {
   assert.equal(lock.version, pkg.version);
   assert.equal(lock.packages[''].version, pkg.version);
   assert.match(compose, /image: clearwork-industrieservice:6\.0\.0/);
-  assert.match(compose, /127\.0\.0\.1:\$\{POORT:-8090\}:8080/);
+  assert.match(compose, /"\$\{BIND:-127\.0\.0\.1\}:\$\{POORT:-8090\}:8080"/);
+  assert.match(compose, /^name: industrie-service$/m);
 });
