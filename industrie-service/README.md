@@ -99,6 +99,10 @@ npm run dev       # API op 8080 + Vite
 
 ## Productie
 
+**Installeren op een VPS (ook naast andere apps zoals VCE en LaunchLab):** zie
+[`deploy/INSTALLEREN-VPS.md`](deploy/INSTALLEREN-VPS.md). Kort gezegd:
+`sudo DOMEIN=industrie.jouwdomein.nl bash deploy/install.sh`.
+
 Zie `.env.production.example`:
 
 - `DEMO_ACCOUNTS=0`, `RESET_UIT=1` en een sterk `WORKSPACE_ADMIN_PASSWORD`;

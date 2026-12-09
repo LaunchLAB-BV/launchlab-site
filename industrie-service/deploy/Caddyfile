@@ -1,5 +1,6 @@
 # Caddy regelt automatisch een HTTPS-certificaat (Let's Encrypt).
-# Vervang het domein, zet dit bestand in /etc/caddy/Caddyfile en voer uit: systemctl reload caddy
+# VOEG dit blok TOE aan /etc/caddy/Caddyfile (niet overschrijven: daar staan ook VCE en LaunchLab),
+# vervang domein en poort en voer uit: systemctl reload caddy. deploy/install.sh doet dit automatisch.
 app.jouwdomein.nl {
 	encode gzip
 	reverse_proxy 127.0.0.1:8090 {

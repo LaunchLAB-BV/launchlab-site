@@ -4,3 +4,5 @@ data
 .env
 *.log
 .git
+backups
+docker-compose.override.yml

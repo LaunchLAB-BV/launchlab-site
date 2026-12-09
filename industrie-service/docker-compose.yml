@@ -1,3 +1,7 @@
+# Vaste projectnaam: container, netwerk en datavolume heten altijd industrie-service*,
+# ongeacht de mapnaam. Zo botst niets met andere apps (VCE, LaunchLab) op dezelfde server.
+name: industrie-service
+
 services:
   industrie-service:
     build: .
@@ -5,7 +9,8 @@ services:
     container_name: industrie-service
     restart: unless-stopped
     ports:
-      - "127.0.0.1:${POORT:-8090}:8080"
+      # Alleen op de server zelf bereikbaar; de webserver (Caddy/nginx) stuurt het domein hierheen.
+      - "${BIND:-127.0.0.1}:${POORT:-8090}:8080"
     environment:
       # Optioneel: zet je Anthropic API-sleutel in .env om Claude-AI aan te zetten.
       # Zonder sleutel werkt alles, met regelgebaseerde terugval voor intake en analyse.
