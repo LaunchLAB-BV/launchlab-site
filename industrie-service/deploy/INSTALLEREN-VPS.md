@@ -13,7 +13,7 @@ Het installatiescript houdt rekening met andere apps op dezelfde server:
 
 ## Stap 1 – Subdomein aanmaken (DNS)
 
-Kies een subdomein, bijvoorbeeld `industrie.jouwdomein.nl`. Maak in je DNS-beheer (OVH Manager → Domeinen → DNS-zone,
+Kies een subdomein, bijvoorbeeld `industrie-service.launchlab-bv.nl`. Maak in je DNS-beheer (OVH Manager → Domeinen → DNS-zone,
 of waar je domein staat) een **A-record** aan dat naar het IP-adres van de VPS wijst. Gebruik hetzelfde IP-adres als VCE en LaunchLab.
 
 ## Stap 2 – Pakket op de server zetten
@@ -39,7 +39,7 @@ cd /opt/industrie-service
 ## Stap 3 – Installeren en koppelen
 
 ```bash
-sudo DOMEIN=industrie.jouwdomein.nl bash deploy/install.sh
+sudo DOMEIN=industrie-service.launchlab-bv.nl bash deploy/install.sh
 ```
 
 Het script laat eerst zien welke apps er al draaien. Daarna doet het het volgende:
@@ -63,7 +63,7 @@ Het script kun je veilig opnieuw draaien. Het slaat over wat al geregeld is.
 
 **Caddy in Docker** (in de Caddyfile van die container):
 ```
-industrie.jouwdomein.nl {
+industrie-service.launchlab-bv.nl {
 	reverse_proxy industrie-service:8080 {
 		flush_interval -1
 	}
@@ -74,12 +74,12 @@ industrie.jouwdomein.nl {
 `proxy_pass http://industrie-service:8080;`.
 
 **Traefik:** voeg labels toe in `docker-compose.override.yml` (dit bestand maakt het script al aan) onder de service
-`industrie-service`. Bijvoorbeeld: `traefik.enable=true`, `traefik.http.routers.industrie.rule=Host(\`industrie.jouwdomein.nl\`)`,
+`industrie-service`. Bijvoorbeeld: `traefik.enable=true`, `traefik.http.routers.industrie.rule=Host(\`industrie-service.launchlab-bv.nl\`)`,
 `traefik.http.services.industrie.loadbalancer.server.port=8080`. Daarna: `sudo docker compose up -d`.
 
 ## Stap 4 – Eerste keer inloggen
 
-Ga naar `https://industrie.jouwdomein.nl` en log in:
+Ga naar `https://industrie-service.launchlab-bv.nl` en log in:
 
 - **Nieuwe installatie:** gebruik `beheer@industrie-service.local` met het wachtwoord uit stap 3.
 - **Bijgewerkt vanaf v5:** je bestaande accounts werken gewoon.
@@ -110,14 +110,14 @@ Deze commando's raken alleen Industrie Service. VCE en LaunchLab blijven draaien
 
 ```bash
 cd /opt && sudo unzip -o /tmp/clearwork-industrieservice-NIEUW.zip
-cd /opt/industrie-service && sudo DOMEIN=industrie.jouwdomein.nl bash deploy/install.sh
+cd /opt/industrie-service && sudo DOMEIN=industrie-service.launchlab-bv.nl bash deploy/install.sh
 ```
 
 Het script maakt automatisch eerst een back-up. Je `.env` en je data blijven behouden.
 
 ## Problemen oplossen
 
-- **Certificaat mislukt:** het A-record wijst nog niet naar de VPS. Controleer met `getent hosts industrie.jouwdomein.nl` en wacht tot de DNS is bijgewerkt.
+- **Certificaat mislukt:** het A-record wijst nog niet naar de VPS. Controleer met `getent hosts industrie-service.launchlab-bv.nl` en wacht tot de DNS is bijgewerkt.
 - **502 Bad Gateway:** de app draait niet. Kijk met `sudo docker compose logs --tail=100`.
 - **Bouwen faalt door te weinig geheugen:** dat gebeurt bij kleine VPS'en met 1 GB. Maak eenmalig een swapbestand aan:
   `sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile`
