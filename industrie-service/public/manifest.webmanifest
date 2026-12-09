@@ -1,10 +1,15 @@
 {
   "name": "Clearwork · Industrie Service",
-  "short_name": "Clearwork IS",
+  "short_name": "Clearwork",
+  "description": "Grip op werk. Van aanvraag tot uitvoering.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F5F7F8",
-  "theme_color": "#133E32",
+  "background_color": "#F4F7F2",
+  "theme_color": "#10312D",
   "lang": "nl",
-  "icons": [{ "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
 }

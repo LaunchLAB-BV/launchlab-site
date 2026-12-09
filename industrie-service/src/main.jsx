@@ -6,6 +6,7 @@ import Login from "./Login.jsx";
 import { haalSessie, uitloggen } from "./auth.js";
 import "./index.css";
 import "./app.css";
+import "./brand.css";
 
 function Root() {
   const [gebruiker, setGebruiker] = useState(undefined);   // undefined = laden, null = uitgelogd

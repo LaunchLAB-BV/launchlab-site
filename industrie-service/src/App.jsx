@@ -22,14 +22,14 @@ import {
    ================================================================== */
 
 const C = {
-  staalDonker: "#102F2D", staal: "#204C45", staalLijn: "#416B5C",
-  beton: "#F4F7F6", oranje: "#258056", oranjeDiep: "#176A45",
-  geel: "#FFDA44", groen: "#258056", groenDiep: "#176A45", amber: "#C38A17",
+  staalDonker: "#10312D", staal: "#10312D", staalLijn: "#10312D",
+  beton: "#F4F7F2", oranje: "#10312D", oranjeDiep: "#10312D",
+  geel: "#FFDA43", groen: "#10312D", groenDiep: "#10312D", amber: "#C38A17",
   rood: "#C83B35", roodDiep: "#A32B29", blauw: "#437B98",
-  inkt: "#203A35", grijs: "#718381",
+  inkt: "#10312D", grijs: "#657975",
 };
-const DISPLAY = "'Space Grotesk', sans-serif";
-const MONO = "'IBM Plex Mono', monospace";
+const DISPLAY = "Inter, Arial, sans-serif";   // merkgids: Inter is de vaste letterfamilie
+const MONO = "var(--cw-mono)";
 
 /* ================= STATISCHE DATA ================= */
 
@@ -697,7 +697,7 @@ function pdfBouwer() {
       ops.push(`${hexNaarRg(kleur)} rg ${x.toFixed(2)} ${(PDF_H - yTop - h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f`);
     },
 
-    lijn(x1, yTop, x2, yTop2, kleur = "#DDE1E4", dikte = 0.8) {
+    lijn(x1, yTop, x2, yTop2, kleur = "#D8E3DD", dikte = 0.8) {
       ops.push(`${dikte} w ${hexNaarRg(kleur)} RG ${x1.toFixed(2)} ${(PDF_H - yTop).toFixed(2)} m ${x2.toFixed(2)} ${(PDF_H - yTop2).toFixed(2)} l S`);
     },
 
@@ -705,7 +705,7 @@ function pdfBouwer() {
     tekst(t, x, yTop, o = {}) {
       const size = o.size || 9.5;
       const font = o.mono ? "F3" : o.vet ? "F2" : "F1";
-      const kleur = o.kleur || "#1B2129";
+      const kleur = o.kleur || "#10312D";
       const str = pdfVeilig(t);
       let px = x;
       if (o.uitlijn === "rechts") px = x - pdfBreedte(String(t ?? ""), size, o.vet, o.mono);
@@ -739,7 +739,7 @@ function pdfBouwer() {
       const schaal = Math.min(maxB / bw, maxH / bh, 0.9);
       const offX = x + (maxB - bw * schaal) / 2;
       const offY = yTop + (maxH - bh * schaal) / 2;
-      const cmd = [`1.3 w ${hexNaarRg("#1B2129")} RG 1 J 1 j`];
+      const cmd = [`1.3 w ${hexNaarRg("#10312D")} RG 1 J 1 j`];
       strokes.forEach((lijn) => {
         if (!lijn || lijn.length < 2) return;
         lijn.forEach((p, i) => {
@@ -841,40 +841,40 @@ function eur(n, dec = 2) {
 }
 
 function pdfBriefhoofd(d, soort, nummer) {
-  d.vlak(0, 0, PDF_W, 74, "#171D24");
+  d.vlak(0, 0, PDF_W, 74, "#10312D");
   d.tekst("INDUSTRIE", PDF_M, 34, { size: 17, vet: true, kleur: "#FFFFFF" });
   d.tekst("SERVICE", PDF_M + pdfBreedte("INDUSTRIE", 17, true), 34, { size: 17, vet: true, kleur: "#FF6A1A" });
-  d.tekst("Oosterhorn 30A, 9936 HD Farmsum  ·  0596 634 951  ·  info@industrie-service.nl", PDF_M, 52, { size: 7.5, kleur: "#9AA3AD" });
+  d.tekst("Oosterhorn 30A, 9936 HD Farmsum  ·  0596 634 951  ·  info@industrie-service.nl", PDF_M, 52, { size: 7.5, kleur: "#A6B5B0" });
   d.tekst(soort.toUpperCase(), PDF_W - PDF_M, 30, { size: 11, vet: true, kleur: "#FFFFFF", uitlijn: "rechts" });
   d.tekst(nummer, PDF_W - PDF_M, 46, { size: 10, mono: true, kleur: "#FF6A1A", uitlijn: "rechts" });
   d.y = 100;
 }
 
 function pdfVervolgkop(d, soort, nummer) {
-  d.vlak(0, 0, PDF_W, 30, "#171D24");
+  d.vlak(0, 0, PDF_W, 30, "#10312D");
   d.tekst("INDUSTRIE SERVICE", PDF_M, 20, { size: 9, vet: true, kleur: "#FFFFFF" });
-  d.tekst(`${soort} ${nummer} — vervolg`, PDF_W - PDF_M, 20, { size: 8, kleur: "#9AA3AD", uitlijn: "rechts" });
+  d.tekst(`${soort} ${nummer} — vervolg`, PDF_W - PDF_M, 20, { size: 8, kleur: "#A6B5B0", uitlijn: "rechts" });
   d.y = 56;
 }
 
 function pdfKop(d, t, nodig = 46) {
   d.ruimte(nodig);
-  d.tekst(t.toUpperCase(), PDF_M, d.y, { size: 8, vet: true, kleur: "#6B7480" });
-  d.lijn(PDF_M, d.y + 5, PDF_W - PDF_M, d.y + 5, "#DDE1E4");
+  d.tekst(t.toUpperCase(), PDF_M, d.y, { size: 8, vet: true, kleur: "#657975" });
+  d.lijn(PDF_M, d.y + 5, PDF_W - PDF_M, d.y + 5, "#D8E3DD");
   d.y += 18;
 }
 
 function pdfRij(d, label, waarde, o = {}) {
   d.ruimte(16);
-  d.tekst(label, PDF_M, d.y, { size: 9, kleur: "#6B7480" });
-  d.tekst(waarde, PDF_M + 170, d.y, { size: 9, vet: o.vet, kleur: o.kleur || "#1B2129", mono: o.mono });
+  d.tekst(label, PDF_M, d.y, { size: 9, kleur: "#657975" });
+  d.tekst(waarde, PDF_M + 170, d.y, { size: 9, vet: o.vet, kleur: o.kleur || "#10312D", mono: o.mono });
   d.y += 15;
 }
 
 function pdfVoettekst(d, tekst) {
-  d.lijn(PDF_M, PDF_H - 62, PDF_W - PDF_M, PDF_H - 62, "#DDE1E4");
-  d.tekst(tekst, PDF_M, PDF_H - 48, { size: 7.5, kleur: "#6B7480" });
-  d.tekst("Industrie Service BV · KvK 00000000 · BTW NL000000000B01 · IBAN NL00 BANK 0000 0000 00", PDF_M, PDF_H - 38, { size: 7, kleur: "#9AA3AD" });
+  d.lijn(PDF_M, PDF_H - 62, PDF_W - PDF_M, PDF_H - 62, "#D8E3DD");
+  d.tekst(tekst, PDF_M, PDF_H - 48, { size: 7.5, kleur: "#657975" });
+  d.tekst("Industrie Service BV · KvK 00000000 · BTW NL000000000B01 · IBAN NL00 BANK 0000 0000 00", PDF_M, PDF_H - 38, { size: 7, kleur: "#A6B5B0" });
 }
 
 /* ---------- Document 1: opleverrapport bij de werkbon ---------- */
@@ -915,14 +915,14 @@ function maakOpleverrapport(bon, fotos = {}) {
 
   d.tekst(bon.titel, PDF_M, d.y, { size: 14, vet: true });
   d.y += 20;
-  d.tekst(`${bon.klant} · ${bon.locatie}`, PDF_M, d.y, { size: 9, kleur: "#6B7480" });
+  d.tekst(`${bon.klant} · ${bon.locatie}`, PDF_M, d.y, { size: 9, kleur: "#657975" });
   d.y += 26;
 
   pdfKop(d, "Opdracht");
   pdfRij(d, "Installatie", `${bon.asset} — ${bon.titel}`, { vet: true });
   pdfRij(d, "Uitvoeringsdatum", bon.dag);
   pdfRij(d, "Product", bon.product);
-  pdfRij(d, "Afvalstroomnummer", bon.asn, { mono: true, kleur: "#166B3D" });
+  pdfRij(d, "Afvalstroomnummer", bon.asn, { mono: true, kleur: "#10312D" });
   pdfRij(d, "Materieel", bon.wagen);
   d.y += 8;
 
@@ -946,7 +946,7 @@ function maakOpleverrapport(bon, fotos = {}) {
   if (bon.zichtlijnOntbreekt || bon.zichtlijnNee) punten.push(["Noodstopman op positie, communicatie getest", true]);
   punten.forEach(([t, ok]) => {
     d.ruimte(14);
-    d.vlak(PDF_M, d.y - 7, 9, 9, ok ? "#1F9D55" : "#D93025");
+    d.vlak(PDF_M, d.y - 7, 9, 9, ok ? "#10312D" : "#D93025");
     d.tekst(ok ? "v" : "x", PDF_M + 2.4, d.y - 0.5, { size: 7.5, vet: true, kleur: "#FFFFFF" });
     d.tekst(t, PDF_M + 16, d.y, { size: 9 });
     d.y += 14;
@@ -987,26 +987,26 @@ function maakOpleverrapport(bon, fotos = {}) {
     const x = PDF_M + i * (bw + 8);
     if (fotos[i]) d.afbeelding(fotos[i], x, d.y, bw, 62);
     else d.vlak(x, d.y, bw, 62, isVoor ? "#6B4E2E" : "#3B6E8F");
-    d.vlak(x, d.y + 48, bw, 14, "#171D24");
+    d.vlak(x, d.y + 48, bw, 14, "#10312D");
     d.tekst(isVoor ? `Voor ${i + 1}` : `Na ${i - (bon.fotosVoor || 0) + 1}`, x + 5, d.y + 58, { size: 7.5, vet: true, kleur: "#FFFFFF" });
   }
   d.y += 74;
-  d.tekst("Foto's zijn op locatie vastgelegd in de werkbon-app en horen onlosmakelijk bij dit rapport.", PDF_M, d.y, { size: 7.5, kleur: "#6B7480" });
+  d.tekst("Foto's zijn op locatie vastgelegd in de werkbon-app en horen onlosmakelijk bij dit rapport.", PDF_M, d.y, { size: 7.5, kleur: "#657975" });
   d.y += 22;
 
   pdfKop(d, "Oplevering en akkoord", 165);
   const boxY = d.y;
-  d.lijn(PDF_M, boxY, PDF_W - PDF_M, boxY, "#DDE1E4");
-  d.tekst("Namens de klant", PDF_M, boxY + 16, { size: 8, kleur: "#6B7480" });
+  d.lijn(PDF_M, boxY, PDF_W - PDF_M, boxY, "#D8E3DD");
+  d.tekst("Namens de klant", PDF_M, boxY + 16, { size: 8, kleur: "#657975" });
   d.tekst(bon.getekendDoor || bon.goedkeurder || "—", PDF_M, boxY + 30, { size: 10, vet: true });
-  d.tekst(`Getekend: ${bon.getekendOp || "—"}`, PDF_M, boxY + 44, { size: 8, kleur: "#6B7480" });
+  d.tekst(`Getekend: ${bon.getekendOp || "—"}`, PDF_M, boxY + 44, { size: 8, kleur: "#657975" });
   d.handtekening(bon.handtekening, PDF_M, boxY + 52, 205, 56);
-  d.lijn(PDF_M, boxY + 112, PDF_M + 210, boxY + 112, "#6B7480", 0.6);
+  d.lijn(PDF_M, boxY + 112, PDF_M + 210, boxY + 112, "#657975", 0.6);
 
-  d.tekst("Namens Industrie Service BV", PDF_W / 2 + 20, boxY + 16, { size: 8, kleur: "#6B7480" });
+  d.tekst("Namens Industrie Service BV", PDF_W / 2 + 20, boxY + 16, { size: 8, kleur: "#657975" });
   d.tekst((bon.crew[0] || "Uitvoerend machinist").split("—")[0].trim(), PDF_W / 2 + 20, boxY + 30, { size: 10, vet: true });
-  d.tekst("Digitaal vastgelegd in de werkbon-app", PDF_W / 2 + 20, boxY + 44, { size: 8, kleur: "#6B7480" });
-  d.lijn(PDF_W / 2 + 20, boxY + 112, PDF_W - PDF_M, boxY + 112, "#6B7480", 0.6);
+  d.tekst("Digitaal vastgelegd in de werkbon-app", PDF_W / 2 + 20, boxY + 44, { size: 8, kleur: "#657975" });
+  d.lijn(PDF_W / 2 + 20, boxY + 112, PDF_W - PDF_M, boxY + 112, "#657975", 0.6);
 
   return d.klaar();
 }
@@ -1020,19 +1020,19 @@ function maakFactuur(bon) {
   d.zetVervolgkop(() => pdfVervolgkop(d, "Factuur", factuurNr));
   pdfBriefhoofd(d, "Factuur", factuurNr);
 
-  d.tekst("Factuuradres", PDF_M, d.y, { size: 8, kleur: "#6B7480" });
+  d.tekst("Factuuradres", PDF_M, d.y, { size: 8, kleur: "#657975" });
   d.tekst(bon.klant, PDF_M, d.y + 16, { size: 11, vet: true });
-  d.tekst("t.a.v. Crediteurenadministratie", PDF_M, d.y + 30, { size: 9, kleur: "#6B7480" });
-  d.tekst(bon.locatie || "—", PDF_M, d.y + 43, { size: 9, kleur: "#6B7480" });
+  d.tekst("t.a.v. Crediteurenadministratie", PDF_M, d.y + 30, { size: 9, kleur: "#657975" });
+  d.tekst(bon.locatie || "—", PDF_M, d.y + 43, { size: 9, kleur: "#657975" });
 
   const rx = PDF_W - PDF_M;
-  d.tekst("Factuurdatum", rx - 155, d.y, { size: 8, kleur: "#6B7480" });
+  d.tekst("Factuurdatum", rx - 155, d.y, { size: 8, kleur: "#657975" });
   d.tekst(new Date().toLocaleDateString("nl-NL"), rx, d.y, { size: 9, mono: true, uitlijn: "rechts" });
-  d.tekst("Vervaldatum", rx - 155, d.y + 14, { size: 8, kleur: "#6B7480" });
+  d.tekst("Vervaldatum", rx - 155, d.y + 14, { size: 8, kleur: "#657975" });
   d.tekst(new Date(Date.now() + 30 * 864e5).toLocaleDateString("nl-NL"), rx, d.y + 14, { size: 9, mono: true, uitlijn: "rechts" });
-  d.tekst("Werkbon", rx - 155, d.y + 28, { size: 8, kleur: "#6B7480" });
+  d.tekst("Werkbon", rx - 155, d.y + 28, { size: 8, kleur: "#657975" });
   d.tekst(bon.nr, rx, d.y + 28, { size: 9, mono: true, uitlijn: "rechts" });
-  d.tekst("Installatie", rx - 155, d.y + 42, { size: 8, kleur: "#6B7480" });
+  d.tekst("Installatie", rx - 155, d.y + 42, { size: 8, kleur: "#657975" });
   d.tekst(bon.asset, rx, d.y + 42, { size: 9, mono: true, uitlijn: "rechts" });
   d.y += 76;
 
@@ -1040,11 +1040,11 @@ function maakFactuur(bon) {
   d.y += 24;
 
   // Tabelkop
-  d.vlak(PDF_M, d.y - 10, PDF_W - 2 * PDF_M, 20, "#F2F3F1");
-  d.tekst("Omschrijving", PDF_M + 8, d.y + 4, { size: 8, vet: true, kleur: "#6B7480" });
-  d.tekst("Aantal", PDF_M + 300, d.y + 4, { size: 8, vet: true, kleur: "#6B7480" });
-  d.tekst("Tarief (EUR)", PDF_M + 368, d.y + 4, { size: 8, vet: true, kleur: "#6B7480" });
-  d.tekst("Bedrag (EUR)", PDF_W - PDF_M - 8, d.y + 4, { size: 8, vet: true, kleur: "#6B7480", uitlijn: "rechts" });
+  d.vlak(PDF_M, d.y - 10, PDF_W - 2 * PDF_M, 20, "#F4F7F2");
+  d.tekst("Omschrijving", PDF_M + 8, d.y + 4, { size: 8, vet: true, kleur: "#657975" });
+  d.tekst("Aantal", PDF_M + 300, d.y + 4, { size: 8, vet: true, kleur: "#657975" });
+  d.tekst("Tarief (EUR)", PDF_M + 368, d.y + 4, { size: 8, vet: true, kleur: "#657975" });
+  d.tekst("Bedrag (EUR)", PDF_W - PDF_M - 8, d.y + 4, { size: 8, vet: true, kleur: "#657975", uitlijn: "rechts" });
   d.y += 24;
 
   const uren = urenUit(bon.seconden);
@@ -1067,7 +1067,7 @@ function maakFactuur(bon) {
     d.tekst(tarief, PDF_M + 375, d.y, { size: 9, mono: true });
     d.tekst(eur(bedrag), PDF_W - PDF_M - 8, d.y, { size: 9, mono: true, uitlijn: "rechts" });
     d.y += 17;
-    d.lijn(PDF_M, d.y - 6, PDF_W - PDF_M, d.y - 6, "#EEF0F2", 0.5);
+    d.lijn(PDF_M, d.y - 6, PDF_W - PDF_M, d.y - 6, "#F4F7F2", 0.5);
   });
 
   if (bon.toeslag) {
@@ -1077,29 +1077,29 @@ function maakFactuur(bon) {
     d.tekst("35%", PDF_M + 300, d.y, { size: 9, mono: true, kleur: "#E05200" });
     d.tekst(eur(t), PDF_W - PDF_M - 8, d.y, { size: 9, mono: true, kleur: "#E05200", uitlijn: "rechts" });
     d.y += 17;
-    d.lijn(PDF_M, d.y - 6, PDF_W - PDF_M, d.y - 6, "#EEF0F2", 0.5);
+    d.lijn(PDF_M, d.y - 6, PDF_W - PDF_M, d.y - 6, "#F4F7F2", 0.5);
   }
 
   d.y += 12;
   const btw = subtotaal * 0.21;
   const totaal = subtotaal + btw;
   const tx = PDF_W - PDF_M - 8;
-  d.tekst("Subtotaal", tx - 110, d.y, { size: 9, kleur: "#6B7480" });
+  d.tekst("Subtotaal", tx - 110, d.y, { size: 9, kleur: "#657975" });
   d.tekst(eur(subtotaal), tx, d.y, { size: 9, mono: true, uitlijn: "rechts" });
   d.y += 16;
-  d.tekst("BTW 21%", tx - 110, d.y, { size: 9, kleur: "#6B7480" });
+  d.tekst("BTW 21%", tx - 110, d.y, { size: 9, kleur: "#657975" });
   d.tekst(eur(btw), tx, d.y, { size: 9, mono: true, uitlijn: "rechts" });
   d.y += 10;
-  d.vlak(PDF_W - PDF_M - 230, d.y, 230, 26, "#171D24");
+  d.vlak(PDF_W - PDF_M - 230, d.y, 230, 26, "#10312D");
   d.tekst("Totaal te voldoen (EUR)", PDF_W - PDF_M - 220, d.y + 17, { size: 9, vet: true, kleur: "#FFFFFF" });
   d.tekst(eur(totaal), tx, d.y + 17, { size: 11, vet: true, mono: true, kleur: "#FFFFFF", uitlijn: "rechts" });
   d.y += 46;
 
   pdfKop(d, "Onderbouwing");
   const onderbouwing = `Deze factuur volgt rechtstreeks uit werkbon ${bon.nr}, digitaal opgeleverd en ondertekend door ${bon.getekendDoor || bon.goedkeurder || "de opdrachtgever"} op ${bon.getekendOp || "de uitvoeringsdatum"}. Het bijbehorende opleverrapport met LMRA, fotoregistratie (${(bon.fotosVoor || 0) + (bon.fotosNa || 0)} opnamen) en handtekening is beschikbaar in het klantportaal. Uren en materiaal zijn ter plaatse geregistreerd; er is niets overgetypt.`;
-  d.y = d.alinea(onderbouwing, PDF_M, d.y, PDF_W - 2 * PDF_M, { size: 9, kleur: "#3D4650" });
+  d.y = d.alinea(onderbouwing, PDF_M, d.y, PDF_W - 2 * PDF_M, { size: 9, kleur: "#10312D" });
   d.y += 14;
-  d.tekst("Alle bedragen in euro, inclusief btw waar aangegeven. Betaling binnen 30 dagen onder vermelding van het factuurnummer.", PDF_M, d.y, { size: 8.5, kleur: "#6B7480" });
+  d.tekst("Alle bedragen in euro, inclusief btw waar aangegeven. Betaling binnen 30 dagen onder vermelding van het factuurnummer.", PDF_M, d.y, { size: 8.5, kleur: "#657975" });
 
   return d.klaar();
 }
@@ -1115,7 +1115,7 @@ function maakWeekstaat(o, bonnen, weekStart, ws) {
 
   d.tekst(o.titel, PDF_M, d.y, { size: 14, vet: true });
   d.y += 20;
-  d.tekst(`${o.klant} · installatie ${o.asset}`, PDF_M, d.y, { size: 9, kleur: "#6B7480" });
+  d.tekst(`${o.klant} · installatie ${o.asset}`, PDF_M, d.y, { size: 9, kleur: "#657975" });
   d.y += 26;
 
   pdfKop(d, "Periode");
@@ -1125,13 +1125,13 @@ function maakWeekstaat(o, bonnen, weekStart, ws) {
   d.y += 10;
 
   pdfKop(d, "Gewerkte dagen", 60 + bonnen.length * 18);
-  d.vlak(PDF_M, d.y - 10, PDF_W - 2 * PDF_M, 20, "#F2F3F1");
-  d.tekst("Dag", PDF_M + 8, d.y + 4, { size: 8, vet: true, kleur: "#6B7480" });
-  d.tekst("Werkbon", PDF_M + 110, d.y + 4, { size: 8, vet: true, kleur: "#6B7480" });
-  d.tekst("Man", PDF_M + 215, d.y + 4, { size: 8, vet: true, kleur: "#6B7480" });
-  d.tekst("Uren", PDF_M + 265, d.y + 4, { size: 8, vet: true, kleur: "#6B7480" });
-  d.tekst("Manuren", PDF_M + 325, d.y + 4, { size: 8, vet: true, kleur: "#6B7480" });
-  d.tekst("Materiaal", PDF_W - PDF_M - 8, d.y + 4, { size: 8, vet: true, kleur: "#6B7480", uitlijn: "rechts" });
+  d.vlak(PDF_M, d.y - 10, PDF_W - 2 * PDF_M, 20, "#F4F7F2");
+  d.tekst("Dag", PDF_M + 8, d.y + 4, { size: 8, vet: true, kleur: "#657975" });
+  d.tekst("Werkbon", PDF_M + 110, d.y + 4, { size: 8, vet: true, kleur: "#657975" });
+  d.tekst("Man", PDF_M + 215, d.y + 4, { size: 8, vet: true, kleur: "#657975" });
+  d.tekst("Uren", PDF_M + 265, d.y + 4, { size: 8, vet: true, kleur: "#657975" });
+  d.tekst("Manuren", PDF_M + 325, d.y + 4, { size: 8, vet: true, kleur: "#657975" });
+  d.tekst("Materiaal", PDF_W - PDF_M - 8, d.y + 4, { size: 8, vet: true, kleur: "#657975", uitlijn: "rechts" });
   d.y += 24;
 
   let totMu = 0, totU = 0;
@@ -1142,17 +1142,17 @@ function maakWeekstaat(o, bonnen, weekStart, ws) {
     const mat = Object.entries(b.materialen || {}).filter(([, v]) => v > 0).map(([k, v]) => `${k} ${v}`).join(", ") || "—";
     d.ruimte(20);
     d.tekst(b.dag, PDF_M + 8, d.y, { size: 9 });
-    d.tekst(b.nr, PDF_M + 110, d.y, { size: 8, mono: true, kleur: "#6B7480" });
+    d.tekst(b.nr, PDF_M + 110, d.y, { size: 8, mono: true, kleur: "#657975" });
     d.tekst(String(b.man || 1), PDF_M + 215, d.y, { size: 9, mono: true });
     d.tekst(nlGetal(u, 1), PDF_M + 265, d.y, { size: 9, mono: true });
     d.tekst(nlGetal(mu, 1), PDF_M + 325, d.y, { size: 9, mono: true, vet: true });
-    d.tekst(mat.length > 26 ? mat.slice(0, 26) + "…" : mat, PDF_W - PDF_M - 8, d.y, { size: 8, kleur: "#6B7480", uitlijn: "rechts" });
+    d.tekst(mat.length > 26 ? mat.slice(0, 26) + "…" : mat, PDF_W - PDF_M - 8, d.y, { size: 8, kleur: "#657975", uitlijn: "rechts" });
     d.y += 17;
-    d.lijn(PDF_M, d.y - 6, PDF_W - PDF_M, d.y - 6, "#EEF0F2", 0.5);
+    d.lijn(PDF_M, d.y - 6, PDF_W - PDF_M, d.y - 6, "#F4F7F2", 0.5);
   });
 
   d.y += 6;
-  d.vlak(PDF_M, d.y - 10, PDF_W - 2 * PDF_M, 22, "#171D24");
+  d.vlak(PDF_M, d.y - 10, PDF_W - 2 * PDF_M, 22, "#10312D");
   d.tekst(`Totaal week ${weeknummer(weekStart)}`, PDF_M + 8, d.y + 5, { size: 9, vet: true, kleur: "#FFFFFF" });
   d.tekst(`${nlGetal(totU, 1)} uur`, PDF_M + 265, d.y + 5, { size: 9, mono: true, kleur: "#FFFFFF" });
   d.tekst(`${nlGetal(totMu, 1)} manuren`, PDF_M + 325, d.y + 5, { size: 9, vet: true, mono: true, kleur: "#FFFFFF" });
@@ -1163,7 +1163,7 @@ function maakWeekstaat(o, bonnen, weekStart, ws) {
     pdfKop(d, "Opmerkingen van de ploeg");
     notities.forEach((b) => {
       d.ruimte(30);
-      d.tekst(b.dag, PDF_M, d.y, { size: 8, vet: true, kleur: "#6B7480" });
+      d.tekst(b.dag, PDF_M, d.y, { size: 8, vet: true, kleur: "#657975" });
       d.y += 12;
       d.y = d.alinea(b.notitie, PDF_M, d.y, PDF_W - 2 * PDF_M, { size: 9 });
       d.y += 6;
@@ -1185,19 +1185,19 @@ function maakWeekstaat(o, bonnen, weekStart, ws) {
   d.y += 12;
   pdfKop(d, "Akkoord opdrachtgever", 150);
   const boxY = d.y;
-  d.tekst("Namens de klant", PDF_M, boxY + 14, { size: 8, kleur: "#6B7480" });
+  d.tekst("Namens de klant", PDF_M, boxY + 14, { size: 8, kleur: "#657975" });
   d.tekst(ws ? ws.getekendDoor : "____________________", PDF_M, boxY + 28, { size: 10, vet: true });
-  d.tekst(ws ? `Getekend: ${ws.getekendOp}` : "Datum: ______________", PDF_M, boxY + 42, { size: 8, kleur: "#6B7480" });
+  d.tekst(ws ? `Getekend: ${ws.getekendOp}` : "Datum: ______________", PDF_M, boxY + 42, { size: 8, kleur: "#657975" });
   if (ws) d.handtekening(ws.handtekening, PDF_M, boxY + 52, 200, 50);
-  d.lijn(PDF_M, boxY + 110, PDF_M + 210, boxY + 110, "#6B7480", 0.6);
+  d.lijn(PDF_M, boxY + 110, PDF_M + 210, boxY + 110, "#657975", 0.6);
 
-  d.tekst("Namens Industrie Service BV", PDF_W / 2 + 20, boxY + 14, { size: 8, kleur: "#6B7480" });
+  d.tekst("Namens Industrie Service BV", PDF_W / 2 + 20, boxY + 14, { size: 8, kleur: "#657975" });
   d.tekst((bonnen[0]?.crew?.[0] || "Uitvoerend machinist").split("—")[0].trim(), PDF_W / 2 + 20, boxY + 28, { size: 10, vet: true });
-  d.tekst("Digitaal vastgelegd in de werkbon-app", PDF_W / 2 + 20, boxY + 42, { size: 8, kleur: "#6B7480" });
-  d.lijn(PDF_W / 2 + 20, boxY + 110, PDF_W - PDF_M, boxY + 110, "#6B7480", 0.6);
+  d.tekst("Digitaal vastgelegd in de werkbon-app", PDF_W / 2 + 20, boxY + 42, { size: 8, kleur: "#657975" });
+  d.lijn(PDF_W / 2 + 20, boxY + 110, PDF_W - PDF_M, boxY + 110, "#657975", 0.6);
   d.y = boxY + 126;
 
-  d.tekst("Met ondertekening bevestigt de opdrachtgever de hierboven verantwoorde uren en materialen.", PDF_M, d.y, { size: 8, kleur: "#6B7480" });
+  d.tekst("Met ondertekening bevestigt de opdrachtgever de hierboven verantwoorde uren en materialen.", PDF_M, d.y, { size: 8, kleur: "#657975" });
 
   return d.klaar();
 }
@@ -1211,29 +1211,29 @@ function maakVerzamelfactuur(o, bonnen) {
   d.zetVervolgkop(() => pdfVervolgkop(d, "Factuur", nr));
   pdfBriefhoofd(d, "Verzamelfactuur", nr);
 
-  d.tekst("Factuuradres", PDF_M, d.y, { size: 8, kleur: "#6B7480" });
+  d.tekst("Factuuradres", PDF_M, d.y, { size: 8, kleur: "#657975" });
   d.tekst(o.klant, PDF_M, d.y + 16, { size: 11, vet: true });
-  d.tekst("t.a.v. Crediteurenadministratie", PDF_M, d.y + 30, { size: 9, kleur: "#6B7480" });
+  d.tekst("t.a.v. Crediteurenadministratie", PDF_M, d.y + 30, { size: 9, kleur: "#657975" });
 
   const rx = PDF_W - PDF_M;
-  d.tekst("Factuurdatum", rx - 155, d.y, { size: 8, kleur: "#6B7480" });
+  d.tekst("Factuurdatum", rx - 155, d.y, { size: 8, kleur: "#657975" });
   d.tekst(new Date().toLocaleDateString("nl-NL"), rx, d.y, { size: 9, mono: true, uitlijn: "rechts" });
-  d.tekst("Opdracht", rx - 155, d.y + 14, { size: 8, kleur: "#6B7480" });
+  d.tekst("Opdracht", rx - 155, d.y + 14, { size: 8, kleur: "#657975" });
   d.tekst(o.nr, rx, d.y + 14, { size: 9, mono: true, uitlijn: "rechts" });
-  d.tekst("Periode", rx - 155, d.y + 28, { size: 8, kleur: "#6B7480" });
+  d.tekst("Periode", rx - 155, d.y + 28, { size: 8, kleur: "#657975" });
   d.tekst(`${labelDatum(o.van)} — ${labelDatum(o.tot)}`, rx, d.y + 28, { size: 9, mono: true, uitlijn: "rechts" });
-  d.tekst("Installatie", rx - 155, d.y + 42, { size: 8, kleur: "#6B7480" });
+  d.tekst("Installatie", rx - 155, d.y + 42, { size: 8, kleur: "#657975" });
   d.tekst(o.asset, rx, d.y + 42, { size: 9, mono: true, uitlijn: "rechts" });
   d.y += 74;
 
   d.tekst(o.titel, PDF_M, d.y, { size: 11, vet: true });
   d.y += 24;
 
-  d.vlak(PDF_M, d.y - 10, PDF_W - 2 * PDF_M, 20, "#F2F3F1");
-  d.tekst("Omschrijving", PDF_M + 8, d.y + 4, { size: 8, vet: true, kleur: "#6B7480" });
-  d.tekst("Aantal", PDF_M + 300, d.y + 4, { size: 8, vet: true, kleur: "#6B7480" });
-  d.tekst("Tarief (EUR)", PDF_M + 368, d.y + 4, { size: 8, vet: true, kleur: "#6B7480" });
-  d.tekst("Bedrag (EUR)", PDF_W - PDF_M - 8, d.y + 4, { size: 8, vet: true, kleur: "#6B7480", uitlijn: "rechts" });
+  d.vlak(PDF_M, d.y - 10, PDF_W - 2 * PDF_M, 20, "#F4F7F2");
+  d.tekst("Omschrijving", PDF_M + 8, d.y + 4, { size: 8, vet: true, kleur: "#657975" });
+  d.tekst("Aantal", PDF_M + 300, d.y + 4, { size: 8, vet: true, kleur: "#657975" });
+  d.tekst("Tarief (EUR)", PDF_M + 368, d.y + 4, { size: 8, vet: true, kleur: "#657975" });
+  d.tekst("Bedrag (EUR)", PDF_W - PDF_M - 8, d.y + 4, { size: 8, vet: true, kleur: "#657975", uitlijn: "rechts" });
   d.y += 24;
 
   let subtotaal = 0;
@@ -1245,7 +1245,7 @@ function maakVerzamelfactuur(o, bonnen) {
     d.tekst(tarief, PDF_M + 368, d.y, { size: 9, mono: true, kleur });
     d.tekst(eur(bedrag), PDF_W - PDF_M - 8, d.y, { size: 9, mono: true, uitlijn: "rechts", kleur });
     d.y += 17;
-    d.lijn(PDF_M, d.y - 6, PDF_W - PDF_M, d.y - 6, "#EEF0F2", 0.5);
+    d.lijn(PDF_M, d.y - 6, PDF_W - PDF_M, d.y - 6, "#F4F7F2", 0.5);
   };
 
   // Eén regel per werkdag, zodat de klant het naast zijn weekstaat kan leggen
@@ -1273,13 +1273,13 @@ function maakVerzamelfactuur(o, bonnen) {
   const btw = subtotaal * 0.21;
   const totaal = subtotaal + btw;
   const tx = PDF_W - PDF_M - 8;
-  d.tekst("Subtotaal", tx - 110, d.y, { size: 9, kleur: "#6B7480" });
+  d.tekst("Subtotaal", tx - 110, d.y, { size: 9, kleur: "#657975" });
   d.tekst(eur(subtotaal), tx, d.y, { size: 9, mono: true, uitlijn: "rechts" });
   d.y += 16;
-  d.tekst("BTW 21%", tx - 110, d.y, { size: 9, kleur: "#6B7480" });
+  d.tekst("BTW 21%", tx - 110, d.y, { size: 9, kleur: "#657975" });
   d.tekst(eur(btw), tx, d.y, { size: 9, mono: true, uitlijn: "rechts" });
   d.y += 10;
-  d.vlak(PDF_W - PDF_M - 240, d.y, 240, 26, "#171D24");
+  d.vlak(PDF_W - PDF_M - 240, d.y, 240, 26, "#10312D");
   d.tekst("Totaal te voldoen (EUR)", PDF_W - PDF_M - 230, d.y + 17, { size: 9, vet: true, kleur: "#FFFFFF" });
   d.tekst(eur(totaal), tx, d.y + 17, { size: 11, vet: true, mono: true, kleur: "#FFFFFF", uitlijn: "rechts" });
   d.y += 46;
@@ -1289,9 +1289,9 @@ function maakVerzamelfactuur(o, bonnen) {
   const tekst = `Deze factuur bundelt ${bonnen.length} werkbon${bonnen.length > 1 ? "nen" : ""} van opdracht ${o.nr}, uitgevoerd tussen ${labelDatum(o.van)} en ${labelDatum(o.tot)}.` +
     (wsLijst ? ` De uren zijn per week verantwoord en ondertekend: ${wsLijst}.` : "") +
     ` Alle opleverrapporten met LMRA, fotoregistratie en handtekening zijn beschikbaar in het klantportaal. Uren en materiaal zijn ter plaatse geregistreerd; er is niets overgetypt.`;
-  d.y = d.alinea(tekst, PDF_M, d.y, PDF_W - 2 * PDF_M, { size: 9, kleur: "#3D4650" });
+  d.y = d.alinea(tekst, PDF_M, d.y, PDF_W - 2 * PDF_M, { size: 9, kleur: "#10312D" });
   d.y += 14;
-  d.tekst("Alle bedragen in euro. Betaling binnen 30 dagen onder vermelding van het factuurnummer.", PDF_M, d.y, { size: 8.5, kleur: "#6B7480" });
+  d.tekst("Alle bedragen in euro. Betaling binnen 30 dagen onder vermelding van het factuurnummer.", PDF_M, d.y, { size: 8.5, kleur: "#657975" });
 
   return d.klaar();
 }
@@ -1303,15 +1303,15 @@ function TagPlaat({ code, size = "md", dark }) {
   return (
     <span className={"relative inline-flex items-center justify-center font-bold tracking-widest rounded-sm border-2 " + pad}
       style={{
-        fontFamily: MONO, color: dark ? "#E8EAED" : C.staalDonker,
-        borderColor: dark ? "#5A6572" : "#9AA3AD",
-        background: dark ? "linear-gradient(180deg,#2C343E 0%,#232B35 100%)" : "linear-gradient(180deg,#FDFDFC 0%,#E9EBEA 100%)",
+        fontFamily: MONO, color: dark ? "#D8E3DD" : C.staalDonker,
+        borderColor: dark ? "#425F56" : "#A6B5B0",
+        background: dark ? "linear-gradient(180deg,#10312D 0%,#10312D 100%)" : "linear-gradient(180deg,#FDFDFC 0%,#D8E3DD 100%)",
         boxShadow: "inset 0 1px 0 rgba(255,255,255,0.35)",
       }}>
-      <span className="absolute left-1 top-1 w-1 h-1 rounded-full" style={{ background: dark ? "#5A6572" : "#9AA3AD" }} />
-      <span className="absolute right-1 top-1 w-1 h-1 rounded-full" style={{ background: dark ? "#5A6572" : "#9AA3AD" }} />
-      <span className="absolute left-1 bottom-1 w-1 h-1 rounded-full" style={{ background: dark ? "#5A6572" : "#9AA3AD" }} />
-      <span className="absolute right-1 bottom-1 w-1 h-1 rounded-full" style={{ background: dark ? "#5A6572" : "#9AA3AD" }} />
+      <span className="absolute left-1 top-1 w-1 h-1 rounded-full" style={{ background: dark ? "#425F56" : "#A6B5B0" }} />
+      <span className="absolute right-1 top-1 w-1 h-1 rounded-full" style={{ background: dark ? "#425F56" : "#A6B5B0" }} />
+      <span className="absolute left-1 bottom-1 w-1 h-1 rounded-full" style={{ background: dark ? "#425F56" : "#A6B5B0" }} />
+      <span className="absolute right-1 bottom-1 w-1 h-1 rounded-full" style={{ background: dark ? "#425F56" : "#A6B5B0" }} />
       {code}
     </span>
   );
@@ -1322,8 +1322,8 @@ function Chip({ status }) {
     gepland: { bg: "#EAF1F6", fg: C.blauw, l: "Gepland" },
     uitvoering: { bg: "#FFF0E6", fg: C.oranjeDiep, l: "In uitvoering" },
     afgerond: { bg: "#FBF7EA", fg: "#6E5309", l: "Wacht op weekstaat" },
-    getekend: { bg: "#E8F5EE", fg: C.groenDiep, l: "Getekend" },
-    gefactureerd: { bg: "#EEF0F2", fg: C.grijs, l: "Gefactureerd" },
+    getekend: { bg: "#DEF2E6", fg: C.groenDiep, l: "Getekend" },
+    gefactureerd: { bg: "#F4F7F2", fg: C.grijs, l: "Gefactureerd" },
     nieuw: { bg: "#FBF7EA", fg: "#6E5309", l: "Nieuw" },
     ingepland: { bg: "#EAF1F6", fg: C.blauw, l: "Ingepland" },
   };
@@ -1336,7 +1336,7 @@ function Chip({ status }) {
 }
 
 function TypeChip({ type }) {
-  const m = { spoed: { bg: "#FBEAE8", fg: C.rood, l: "SPOED" }, gepland: { bg: "#EAF1F6", fg: C.blauw, l: "Gepland" }, stop: { bg: "#FFF0E6", fg: C.oranjeDiep, l: "Stop" } }[type] || { bg: "#EEF0F2", fg: C.grijs, l: type };
+  const m = { spoed: { bg: "#FBEAE8", fg: C.rood, l: "SPOED" }, gepland: { bg: "#EAF1F6", fg: C.blauw, l: "Gepland" }, stop: { bg: "#FFF0E6", fg: C.oranjeDiep, l: "Stop" } }[type] || { bg: "#F4F7F2", fg: C.grijs, l: type };
   return <span className="text-xs font-bold rounded-full px-2.5 py-0.5" style={{ background: m.bg, color: m.fg }}>{m.l}</span>;
 }
 
@@ -1363,8 +1363,8 @@ function SectieTitel({ children, extra }) {
 
 function Hint({ kleur = "amber", children }) {
   const s = kleur === "rood" ? { bg: "#FBEAE8", br: "#F0C4BF", fg: "#8C1D16" }
-    : kleur === "groen" ? { bg: "#E8F5EE", br: "#BFE2CE", fg: "#14603A" }
-      : kleur === "blauw" ? { bg: "#EAF1F6", br: "#C9DAE6", fg: "#2C536E" }
+    : kleur === "groen" ? { bg: "#DEF2E6", br: "#DEF2E6", fg: "#10312D" }
+      : kleur === "blauw" ? { bg: "#EAF1F6", br: "#C9DAE6", fg: "#10312D" }
         : { bg: "#FBF7EA", br: "#EAD9A6", fg: "#6E5309" };
   return <div className="rounded-lg border px-3.5 py-3 text-sm mb-4" style={{ background: s.bg, borderColor: s.br, color: s.fg }}>{children}</div>;
 }
@@ -1383,7 +1383,7 @@ function FotoKnop({ onFoto }) {
           try { for (const b of lijst) await onFoto(b); } finally { setBezig(false); }
         }} />
       <button onClick={() => invoer.current?.click()} disabled={bezig} className="w-full flex items-center justify-center gap-2 rounded-lg border-2 border-dashed text-sm font-bold"
-        style={{ minHeight: "48px", borderColor: "#CDD3D9", color: C.staal, opacity: bezig ? 0.6 : 1 }}>
+        style={{ minHeight: "48px", borderColor: "#D8E3DD", color: C.staal, opacity: bezig ? 0.6 : 1 }}>
         <Camera size={17} /> {bezig ? "Foto verwerken…" : "Foto maken"}
       </button>
     </>
@@ -1393,7 +1393,7 @@ function FotoKnop({ onFoto }) {
 function FotoTegel({ label, na, hoog = "88px", src }) {
   if (src) {
     return (
-      <a href={src} target="_blank" rel="noreferrer" className="relative block rounded-lg overflow-hidden border border-zinc-300" style={{ height: hoog, background: "#1C2229" }}>
+      <a href={src} target="_blank" rel="noreferrer" className="relative block rounded-lg overflow-hidden border border-zinc-300" style={{ height: hoog, background: "#10312D" }}>
         <img src={src} alt={label} className="w-full h-full object-cover" loading="lazy" />
         <span className="absolute bottom-1.5 left-1.5 text-xs font-bold px-1.5 py-0.5 rounded" style={{ background: "rgba(23,29,36,0.85)", color: "#fff" }}>{label}</span>
       </a>
@@ -1402,7 +1402,7 @@ function FotoTegel({ label, na, hoog = "88px", src }) {
   return (
     <div className="relative rounded-lg overflow-hidden border border-zinc-300" style={{
       height: hoog,
-      background: na ? "linear-gradient(135deg,#2C4A5E 0%,#3B6E8F 55%,#7FA8C4 100%)" : "linear-gradient(135deg,#3A2E22 0%,#6B4E2E 55%,#8A6A45 100%)",
+      background: na ? "linear-gradient(135deg,#10312D 0%,#3B6E8F 55%,#7FA8C4 100%)" : "linear-gradient(135deg,#3A2E22 0%,#6B4E2E 55%,#8A6A45 100%)",
     }}>
       <div className="absolute inset-0 opacity-20" style={{ background: "repeating-linear-gradient(45deg, transparent 0 10px, rgba(255,255,255,0.25) 10px 11px)" }} />
       <span className="absolute bottom-1.5 left-1.5 text-xs font-bold px-1.5 py-0.5 rounded" style={{ background: "rgba(23,29,36,0.85)", color: "#fff" }}>{label}</span>
@@ -1411,7 +1411,7 @@ function FotoTegel({ label, na, hoog = "88px", src }) {
 }
 
 function GroteKnop({ kleur = "donker", icoon: I, children, onClick, uit }) {
-  const bg = uit ? "#B4BAC1" : kleur === "oranje" ? C.oranjeDiep : kleur === "groen" ? C.groenDiep : kleur === "rood" ? C.rood : C.staalDonker;
+  const bg = uit ? "#A6B5B0" : kleur === "oranje" ? C.oranjeDiep : kleur === "groen" ? C.groenDiep : kleur === "rood" ? C.rood : C.staalDonker;
   return (
     <button onClick={uit ? undefined : onClick} className="w-full flex items-center justify-center gap-2.5 rounded-xl px-4 text-base font-bold text-white"
       style={{ background: bg, minHeight: "56px", cursor: uit ? "not-allowed" : "pointer" }}>
@@ -1425,7 +1425,7 @@ function Label({ children, verplicht }) {
 }
 function Tekstveld({ waarde, zet, plaats, type = "text" }) {
   return <input type={type} value={waarde} onChange={(e) => zet(e.target.value)} placeholder={plaats}
-    className="w-full rounded-md border px-3 py-2 text-sm mb-4 bg-white" style={{ borderColor: "#CDD3D9", color: C.inkt }} />;
+    className="w-full rounded-md border px-3 py-2 text-sm mb-4 bg-white" style={{ borderColor: "#D8E3DD", color: C.inkt }} />;
 }
 function JaNee({ waarde, zet, jaLabel = "Ja", neeLabel = "Nee" }) {
   return (
@@ -1433,7 +1433,7 @@ function JaNee({ waarde, zet, jaLabel = "Ja", neeLabel = "Nee" }) {
       {[["ja", jaLabel], ["nee", neeLabel]].map(([v, l]) => {
         const aan = waarde === v;
         return <button key={v} onClick={() => zet(v)} className="flex-1 rounded-md border-2 px-3 py-2 text-sm font-semibold"
-          style={{ borderColor: aan ? C.staalDonker : "#CDD3D9", background: aan ? C.staalDonker : "#fff", color: aan ? "#fff" : C.grijs }}>{l}</button>;
+          style={{ borderColor: aan ? C.staalDonker : "#D8E3DD", background: aan ? C.staalDonker : "#fff", color: aan ? "#fff" : C.grijs }}>{l}</button>;
       })}
     </div>
   );
@@ -1445,7 +1445,7 @@ function Vinkjes({ opties, waarden, zet }) {
         const aan = waarden.includes(o);
         return <button key={o} onClick={() => zet(aan ? waarden.filter((x) => x !== o) : [...waarden, o])}
           className="rounded-full border px-3 py-1.5 text-xs font-semibold"
-          style={{ borderColor: aan ? C.staalDonker : "#CDD3D9", background: aan ? C.staalDonker : "#fff", color: aan ? "#fff" : C.grijs }}>
+          style={{ borderColor: aan ? C.staalDonker : "#D8E3DD", background: aan ? C.staalDonker : "#fff", color: aan ? "#fff" : C.grijs }}>
           {aan && "✓ "}{o}</button>;
       })}
     </div>
@@ -1468,7 +1468,7 @@ function Website({ naarWizard, naarPortaal, dienVerhuur, startPagina = "home" })
         </div>
       </div>
 
-      <header className="border-b bg-white" style={{ borderColor: "#E6E9EB" }}>
+      <header className="border-b bg-white" style={{ borderColor: "#D8E3DD" }}>
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
           <button onClick={() => setPagina("home")} className="cw-brand-site" title="Industrie Service — home">
             <img src="/industrie-service-logo.png" alt="Industrie Service B.V." />
@@ -1479,13 +1479,13 @@ function Website({ naarWizard, naarPortaal, dienVerhuur, startPagina = "home" })
                 style={{ color: pagina === id ? C.inkt : C.grijs, background: pagina === id ? C.beton : "transparent" }}>{l}</button>
             ))}
           </nav>
-          <button onClick={naarPortaal} className="ml-auto hidden sm:flex items-center gap-1.5 text-xs font-semibold rounded-md px-3 py-2 border" style={{ color: C.staal, borderColor: "#CDD3D9" }}>
+          <button onClick={naarPortaal} className="ml-auto hidden sm:flex items-center gap-1.5 text-xs font-semibold rounded-md px-3 py-2 border" style={{ color: C.staal, borderColor: "#D8E3DD" }}>
             <ShieldCheck size={14} /> Klantportaal
           </button>
           <button onClick={() => setMenuOpen(!menuOpen)} className="lg:hidden p-2"><Menu size={18} style={{ color: C.staal }} /></button>
         </div>
         {menuOpen && (
-          <div className="lg:hidden border-t px-4 py-2" style={{ borderColor: "#E6E9EB" }}>
+          <div className="lg:hidden border-t px-4 py-2" style={{ borderColor: "#D8E3DD" }}>
             {nav.map(([id, l]) => (
               <button key={id} onClick={() => { setPagina(id); setMenuOpen(false); }} className="block w-full text-left py-2 text-sm font-semibold" style={{ color: C.inkt }}>{l}</button>
             ))}
@@ -1524,7 +1524,7 @@ function Website({ naarWizard, naarPortaal, dienVerhuur, startPagina = "home" })
 }
 
 function WebHome({ naarWizard, naarPagina }) {
-  return <div style={{background:"#F8FAF9"}}>
+  return <div style={{background:"#F4F7F2"}}>
     <section className="cw-web-hero"><div className="cw-web-hero-photo"/>
       <div className="cw-web-hero-body"><div>INDUSTRIËLE REINIGING · TECHNIEK · MATERIEEL</div>
         <h1>Uw probleem is<br/><span>onze uitdaging.</span></h1>
@@ -1535,10 +1535,10 @@ function WebHome({ naarWizard, naarPagina }) {
     <section className="cw-web-services"><div className="cw-web-sectionlabel">WAAR WIJ GOED IN ZIJN</div><h2 className="cw-web-heading">Alle disciplines. Eén aanspreekpunt.</h2>
       <p className="cw-web-intro">Van tank- en putreiniging tot filterwissels, sloopwerk en terreinbeheer. Kies de activiteit en leg de werkvoorbereiding digitaal vast. Veiligheidseisen en inzet worden altijd door een vakbekwame werkvoorbereider bevestigd.</p>
       <div className="cw-service-grid">{DIENSTEN.slice(0,8).map(d=>{const I=DIENST_ICOON[d.icoon]||Wrench;return <button key={d.id} className="cw-service" onClick={()=>naarWizard('gepland',d.id)}><div className="cw-service-top"><div className="cw-icon cw-icon--mint"><I size={19}/></div><ChevronRight size={17}/></div><h3>{d.naam}</h3><p>{d.omschrijving}</p><div className="cw-service-bottom"><span>{d.groep}</span><span>Werk aanvragen <ChevronRight size={14}/></span></div></button>})}</div>
-      <div className="mt-8 flex gap-3 flex-wrap"><button className="cw-btn cw-btn-dark" onClick={()=>naarPagina('diensten')}>Bekijk de volledige dienstverlening <ChevronRight size={17}/></button><button className="cw-btn" style={{background:'#e7f4eb',color:'#196b43'}} onClick={()=>naarPagina('verhuur')}>Machineverhuur <Truck size={16}/></button></div>
+      <div className="mt-8 flex gap-3 flex-wrap"><button className="cw-btn cw-btn-dark" onClick={()=>naarPagina('diensten')}>Bekijk de volledige dienstverlening <ChevronRight size={17}/></button><button className="cw-btn" style={{background:'#DEF2E6',color:'#10312D'}} onClick={()=>naarPagina('verhuur')}>Machineverhuur <Truck size={16}/></button></div>
     </section>
     <section className="cw-web-services" style={{paddingTop:0}}><div className="cw-web-sectionlabel">DIGITALE WERKVOORBEREIDING</div><h2 className="cw-web-heading">Clearwork verbindt kantoor en werkvloer.</h2><p className="cw-web-intro">Digitale intake, inzetplanning, registratie van bevoegdheden en keuringen, LMRA, foto's en ondertekende werkbonnen op één plek. De app is in deze uitvoering een demonstratie van een geïntegreerd proces.</p>
-      <div className="grid sm:grid-cols-3 gap-3">{[[ShieldCheck,'Veilig voorbereid','Controle van certificaten, materieelkeuringen en vrijgavepunten op uitvoeringsdatum.'],[CalendarDays,'Inzicht in capaciteit','Plan werkzaamheden, onderhoudsstops en personeel vooruit.'],[FileText,'Aantoonbaar opgeleverd','Werkbonnen, uren, fotoregistratie en rapporten zonder dubbel invoerwerk.']].map(([I,t,d])=><div key={t} className="p-5 rounded-xl border bg-white" style={{borderColor:'#dfeae3'}}><I size={24} style={{color:'#238253'}}/><h3 className="font-extrabold text-base mt-3" style={{color:'#1a4435'}}>{t}</h3><p className="text-sm mt-2" style={{color:'#708a7e'}}>{d}</p></div>)}</div>
+      <div className="grid sm:grid-cols-3 gap-3">{[[ShieldCheck,'Veilig voorbereid','Controle van certificaten, materieelkeuringen en vrijgavepunten op uitvoeringsdatum.'],[CalendarDays,'Inzicht in capaciteit','Plan werkzaamheden, onderhoudsstops en personeel vooruit.'],[FileText,'Aantoonbaar opgeleverd','Werkbonnen, uren, fotoregistratie en rapporten zonder dubbel invoerwerk.']].map(([I,t,d])=><div key={t} className="p-5 rounded-xl border bg-white" style={{borderColor:'#D8E3DD'}}><I size={24} style={{color:'#10312D'}}/><h3 className="font-extrabold text-base mt-3" style={{color:'#10312D'}}>{t}</h3><p className="text-sm mt-2" style={{color:'#657975'}}>{d}</p></div>)}</div>
     </section>
   </div>;
 }
@@ -1556,7 +1556,7 @@ function WebStops({ naarWizard }) {
           { t: "2. Werkvoorbereiding", d: "Per installatie leggen we producten, gevaren, PBM's en afvalstromen vast in het fabriekspaspoort." },
           { t: "3. Uitvoering en oplevering", d: "Dagelijkse voortgang in uw portaal, elke bon getekend opgeleverd met foto's." },
         ].map((s) => (
-          <div key={s.t} className="rounded-lg border bg-white p-4" style={{ borderColor: "#DDE1E4" }}>
+          <div key={s.t} className="rounded-lg border bg-white p-4" style={{ borderColor: "#D8E3DD" }}>
             <div className="text-sm font-bold mb-1" style={{ color: C.inkt, fontFamily: DISPLAY }}>{s.t}</div>
             <p className="text-sm" style={{ color: C.grijs }}>{s.d}</p>
           </div>
@@ -1580,13 +1580,13 @@ function WebDiensten({ naarWizard }) {
       <p className="cw-web-intro">Het aanbod is afgestemd op de dienstencategorieën van industrie-service.nl. Doorlooptijden zijn uitsluitend indicatief en worden pas na opname en risicobeoordeling bevestigd.</p>
       <div className="grid sm:grid-cols-2 gap-3">
         {WERKSOORTEN.map((w) => (
-          <div key={w.id} className="rounded-lg border bg-white p-4 flex items-start gap-3" style={{ borderColor: "#DDE1E4" }}>
+          <div key={w.id} className="rounded-lg border bg-white p-4 flex items-start gap-3" style={{ borderColor: "#D8E3DD" }}>
             <w.icoon size={22} style={{ color: C.oranje }} className="mt-0.5 shrink-0" />
             <div className="flex-1">
               <div className="text-base font-bold" style={{ color: C.inkt, fontFamily: DISPLAY }}>{w.naam}</div>
               <p className="text-sm" style={{ color: C.grijs }}>{DIENSTEN.find(x=>x.id===w.id)?.omschrijving}</p>
             </div>
-            <button onClick={() => naarWizard("gepland",w.id)} className="text-xs font-bold rounded-md px-3 py-2 border whitespace-nowrap" style={{ color: C.staal, borderColor: "#CDD3D9" }}>Aanvragen</button>
+            <button onClick={() => naarWizard("gepland",w.id)} className="text-xs font-bold rounded-md px-3 py-2 border whitespace-nowrap" style={{ color: C.staal, borderColor: "#D8E3DD" }}>Aanvragen</button>
           </div>
         ))}
       </div>
@@ -1602,9 +1602,9 @@ function WebVerhuur({ dienVerhuur }) {
   const verstuur=(e)=>{e.preventDefault();if(!gekozen||!form.klant.trim()||!form.contact.trim()||!form.email.includes('@')||!form.van||!form.tot||form.tot<form.van)return;
     const nr=dienVerhuur({...form, categorie:VERHUUR_CATEGORIEEN.find(x=>x.id===gekozen)?.naam});setResultaat(nr);};
   return <div className="cw-rental"><div className="cw-web-sectionlabel">MACHINEVERHUUR</div><h1 className="cw-web-heading">Materieel huren. Snel geregeld.</h1><p className="cw-web-intro">Vraag beschikbaarheid aan voor minikranen, grondverzet- en terreinmachines. Industrie Service verhuurt met of zonder machinist. Ophalen of laten afleveren is mogelijk. Beschikbaarheid, condities en tarieven worden pas na beoordeling bevestigd.</p>
-    <div className="cw-rental-grid">{VERHUUR_CATEGORIEEN.map(v=><button type="button" onClick={()=>{setGekozen(v.id);setResultaat(null)}} className={'cw-rental-card '+(gekozen===v.id?'active':'')} key={v.id}><Truck size={22} style={{color:'#257747'}}/><strong>{v.naam}</strong><p>{v.omschrijving}</p><span className="cw-status cw-status--green">Beschikbaarheid op aanvraag</span></button>)}</div>
+    <div className="cw-rental-grid">{VERHUUR_CATEGORIEEN.map(v=><button type="button" onClick={()=>{setGekozen(v.id);setResultaat(null)}} className={'cw-rental-card '+(gekozen===v.id?'active':'')} key={v.id}><Truck size={22} style={{color:'#10312D'}}/><strong>{v.naam}</strong><p>{v.omschrijving}</p><span className="cw-status cw-status--green">Beschikbaarheid op aanvraag</span></button>)}</div>
     {resultaat?<div className="cw-rental-success"><CheckCircle2 size={26}/><h3 className="font-extrabold text-lg mt-3">Aanvraag {resultaat} geregistreerd</h3><p className="mt-2">Je aanvraag is opgeslagen in Clearwork en zichtbaar in Planning. Dit is een demonstratie: er wordt nog geen automatische bevestigingsmail verstuurd.</p><button className="cw-btn cw-btn-dark" onClick={()=>{setResultaat(null);setForm({klant:'',contact:'',email:'',tel:'',van:'',tot:'',opmerking:'',bediening:'Met machinist',transport:'Afleveren op locatie'})}}>Nieuwe verhuuraanvraag</button></div>:
-    <form className="cw-rental-form" onSubmit={verstuur}><h2 className="font-bold text-lg mb-4" style={{color:'#1e4635'}}>Beschikbaarheid aanvragen — {VERHUUR_CATEGORIEEN.find(x=>x.id===gekozen)?.naam}</h2><div className="cw-rental-form-grid">
+    <form className="cw-rental-form" onSubmit={verstuur}><h2 className="font-bold text-lg mb-4" style={{color:'#10312D'}}>Beschikbaarheid aanvragen — {VERHUUR_CATEGORIEEN.find(x=>x.id===gekozen)?.naam}</h2><div className="cw-rental-form-grid">
       <label>Bedrijf / opdrachtgever *<input required value={form.klant} onChange={e=>zet('klant',e.target.value)} placeholder="Bedrijfsnaam"/></label>
       <label>Contactpersoon *<input required value={form.contact} onChange={e=>zet('contact',e.target.value)} placeholder="Naam contactpersoon"/></label>
       <label>E-mailadres *<input type="email" required value={form.email} onChange={e=>zet('email',e.target.value)} placeholder="naam@bedrijf.nl"/></label>
@@ -1625,7 +1625,7 @@ function WebVeiligheid() {
       </p>
       <div className="grid sm:grid-cols-2 gap-2 mb-6">
         {CERTIFICATEN.map((c) => (
-          <div key={c.naam} className="bg-white border rounded-lg px-4 py-3 flex items-center gap-3" style={{ borderColor: "#DDE1E4" }}>
+          <div key={c.naam} className="bg-white border rounded-lg px-4 py-3 flex items-center gap-3" style={{ borderColor: "#D8E3DD" }}>
             <BadgeCheck size={18} style={{ color: C.groen }} />
             <div className="flex-1">
               <div className="text-sm font-medium" style={{ color: C.inkt }}>{c.naam}</div>
@@ -1728,10 +1728,10 @@ function AiIntakePaneel({ onVul }) {
         ))}
       </div>
       <textarea value={tekst} onChange={(e) => setTekst(e.target.value)} rows={7} placeholder="Plak hier de mail, telefoonnotitie of specificatie…"
-        className="w-full rounded-md border px-3 py-2 text-sm bg-white" style={{ borderColor: "#CDD3D9", color: C.inkt }} />
+        className="w-full rounded-md border px-3 py-2 text-sm bg-white" style={{ borderColor: "#D8E3DD", color: C.inkt }} />
       <div className="flex items-center gap-3 mt-2">
         <button onClick={leesUit} disabled={bezig || !tekst.trim()} className="flex items-center gap-1.5 text-sm font-bold rounded-md px-4 py-2.5 text-white"
-          style={{ background: bezig || !tekst.trim() ? "#B4BAC1" : C.oranjeDiep }}>
+          style={{ background: bezig || !tekst.trim() ? "#A6B5B0" : C.oranjeDiep }}>
           <Zap size={15} /> {bezig ? "Bezig met uitlezen…" : "Uitlezen en invullen"}
         </button>
         {res && <span className="text-xs" style={{ color: C.groenDiep }}>✓ Ingevuld via {res.bron === "claude" ? "Claude AI" : "regelherkenning"}{res.velden.zekerheid ? ` · zekerheid ${res.velden.zekerheid}` : ""}</span>}
@@ -1787,7 +1787,7 @@ function Wizard({ startMode, startWerk, terug, dienIn, klanten = [], eigenKlant 
 
   return (
     <div style={{ background: C.beton, minHeight: "100vh" }}>
-      <header className="border-b bg-white" style={{ borderColor: "#DDE1E4" }}>
+      <header className="border-b bg-white" style={{ borderColor: "#D8E3DD" }}>
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
           <button onClick={terug} className="flex items-center gap-1.5 text-sm font-semibold" style={{ color: C.grijs }}>
             <ChevronLeft size={16} /> Terug
@@ -1800,18 +1800,18 @@ function Wizard({ startMode, startWerk, terug, dienIn, klanten = [], eigenKlant 
       </header>
 
       {!klaar && (
-        <div className="border-b bg-white" style={{ borderColor: "#DDE1E4" }}>
+        <div className="border-b bg-white" style={{ borderColor: "#D8E3DD" }}>
           <div className="max-w-6xl mx-auto px-4 py-2.5 flex gap-1 overflow-x-auto">
             {WIZ_STAPPEN.map((s, i) => (
               <div key={s} className="flex items-center gap-2 shrink-0">
                 <div className="flex items-center gap-1.5 px-2 py-1 rounded-md" style={{ background: i === stap ? C.staalDonker : "transparent" }}>
                   <span className="w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold"
-                    style={{ background: i < stap ? C.groen : i === stap ? C.oranje : "#DDE1E4", color: i <= stap ? "#fff" : C.grijs }}>
+                    style={{ background: i < stap ? C.groen : i === stap ? C.oranje : "#D8E3DD", color: i <= stap ? "#fff" : C.grijs }}>
                     {i < stap ? "✓" : i + 1}
                   </span>
                   <span className="text-xs font-semibold whitespace-nowrap" style={{ color: i === stap ? "#fff" : C.grijs }}>{s}</span>
                 </div>
-                {i < WIZ_STAPPEN.length - 1 && <ChevronRight size={14} style={{ color: "#C4CACF" }} />}
+                {i < WIZ_STAPPEN.length - 1 && <ChevronRight size={14} style={{ color: "#A6B5B0" }} />}
               </div>
             ))}
           </div>
@@ -1820,7 +1820,7 @@ function Wizard({ startMode, startWerk, terug, dienIn, klanten = [], eigenKlant 
 
       <main className="max-w-6xl mx-auto px-4 py-6 grid lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2">
-          <div className="bg-white rounded-lg border p-5" style={{ borderColor: "#DDE1E4" }}>
+          <div className="bg-white rounded-lg border p-5" style={{ borderColor: "#D8E3DD" }}>
             {klaar ? (
               <WizKlaar f={f} wp={wp} nr={nieuwNr} terug={terug} />
             ) : (
@@ -1831,20 +1831,20 @@ function Wizard({ startMode, startWerk, terug, dienIn, klanten = [], eigenKlant 
                 {stap === 2 && <WizVeiligheid f={f} zet={zet} />}
                 {stap === 3 && <WizLossen f={f} zet={zet} />}
 
-                <div className="flex items-center gap-3 mt-6 pt-5 border-t" style={{ borderColor: "#E6E9EB" }}>
+                <div className="flex items-center gap-3 mt-6 pt-5 border-t" style={{ borderColor: "#D8E3DD" }}>
                   {stap > 0 && (
-                    <button onClick={() => setStap(stap - 1)} className="flex items-center gap-1.5 text-sm font-semibold rounded-md px-4 py-2.5 border" style={{ color: C.staal, borderColor: "#CDD3D9" }}>
+                    <button onClick={() => setStap(stap - 1)} className="flex items-center gap-1.5 text-sm font-semibold rounded-md px-4 py-2.5 border" style={{ color: C.staal, borderColor: "#D8E3DD" }}>
                       <ChevronLeft size={16} /> Terug
                     </button>
                   )}
                   {stap < 3 ? (
                     <button disabled={!kanVerder} onClick={() => setStap(stap + 1)} className="ml-auto flex items-center gap-1.5 text-sm font-bold rounded-md px-5 py-2.5 text-white"
-                      style={{ background: kanVerder ? C.staalDonker : "#B4BAC1", cursor: kanVerder ? "pointer" : "not-allowed" }}>
+                      style={{ background: kanVerder ? C.staalDonker : "#A6B5B0", cursor: kanVerder ? "pointer" : "not-allowed" }}>
                       Volgende <ChevronRight size={16} />
                     </button>
                   ) : (
                     <button disabled={!kanVerder} onClick={versturen} className="ml-auto flex items-center gap-1.5 text-sm font-bold rounded-md px-5 py-2.5 text-white"
-                      style={{ background: kanVerder ? C.oranjeDiep : "#B4BAC1", cursor: kanVerder ? "pointer" : "not-allowed" }}>
+                      style={{ background: kanVerder ? C.oranjeDiep : "#A6B5B0", cursor: kanVerder ? "pointer" : "not-allowed" }}>
                       <Send size={15} /> Aanvraag versturen
                     </button>
                   )}
@@ -1861,8 +1861,8 @@ function Wizard({ startMode, startWerk, terug, dienIn, klanten = [], eigenKlant 
       </main>
 
       {!klaar && (
-        <div className="lg:hidden sticky bottom-0 border-t bg-white" style={{ borderColor: "#DDE1E4" }}>
-          {paneelOpen && <div className="px-4 py-4 border-b overflow-y-auto" style={{ borderColor: "#E6E9EB", maxHeight: "20rem" }}><WerkplanPaneel wp={wp} compact /></div>}
+        <div className="lg:hidden sticky bottom-0 border-t bg-white" style={{ borderColor: "#D8E3DD" }}>
+          {paneelOpen && <div className="px-4 py-4 border-b overflow-y-auto" style={{ borderColor: "#D8E3DD", maxHeight: "20rem" }}><WerkplanPaneel wp={wp} compact /></div>}
           <button onClick={() => setPaneelOpen(!paneelOpen)} className="w-full flex items-center gap-3 px-4 py-3">
             <Users size={16} style={{ color: C.staal }} />
             <span className="text-sm font-bold" style={{ color: C.inkt }}>{wp.crew.length} man</span>
@@ -1961,13 +1961,13 @@ function WizStart({ f, zet, vul, klanten = [], eigenKlant = null }) {
       <p className="text-sm mb-5" style={{ color: C.grijs }}>Twee minuten invullen. U ziet direct wat wij inzetten en wat vooraf geregeld moet zijn.</p>
       <div className="grid sm:grid-cols-2 gap-3 mb-6">
         <button onClick={() => zet("mode", "spoed")} className="rounded-lg border-2 p-4 text-left"
-          style={{ borderColor: f.mode === "spoed" ? C.rood : "#CDD3D9", background: f.mode === "spoed" ? "#FBEAE8" : "#fff" }}>
+          style={{ borderColor: f.mode === "spoed" ? C.rood : "#D8E3DD", background: f.mode === "spoed" ? "#FBEAE8" : "#fff" }}>
           <AlertTriangle size={20} style={{ color: C.rood }} />
           <div className="text-base font-bold mt-2" style={{ color: C.inkt, fontFamily: DISPLAY }}>Spoed — productie staat stil</div>
           <div className="text-xs mt-1" style={{ color: C.grijs }}>Bij spoed ook rechtstreeks telefonisch contact opnemen.</div>
         </button>
         <button onClick={() => zet("mode", "gepland")} className="rounded-lg border-2 p-4 text-left"
-          style={{ borderColor: f.mode === "gepland" ? C.blauw : "#CDD3D9", background: f.mode === "gepland" ? "#EAF1F6" : "#fff" }}>
+          style={{ borderColor: f.mode === "gepland" ? C.blauw : "#D8E3DD", background: f.mode === "gepland" ? "#EAF1F6" : "#fff" }}>
           <CalendarDays size={20} style={{ color: C.blauw }} />
           <div className="text-base font-bold mt-2" style={{ color: C.inkt, fontFamily: DISPLAY }}>Geplande opdracht of stop</div>
           <div className="text-xs mt-1" style={{ color: C.grijs }}>Reactietermijn na afstemming met planning.</div>
@@ -1987,12 +1987,12 @@ function WizStart({ f, zet, vul, klanten = [], eigenKlant = null }) {
           <Label verplicht>Bent u bekend bij ons?</Label>
           <div className="grid sm:grid-cols-2 gap-2 mb-4">
             <button onClick={jaKlik} className="rounded-lg border-2 p-3 text-left"
-              style={{ borderColor: f.bekendeKlant === "ja" ? C.groen : "#CDD3D9", background: f.bekendeKlant === "ja" ? "#E8F5EE" : "#fff" }}>
+              style={{ borderColor: f.bekendeKlant === "ja" ? C.groen : "#D8E3DD", background: f.bekendeKlant === "ja" ? "#DEF2E6" : "#fff" }}>
               <div className="flex items-center gap-2 text-sm font-bold" style={{ color: C.inkt }}><ShieldCheck size={16} style={{ color: C.groen }} /> Ja, wij hebben een fabriekspaspoort</div>
               <div className="text-xs mt-1" style={{ color: C.grijs }}>Aanmeldprocedure, PBM's, aarding en loslocaties worden voorgevuld.</div>
             </button>
             <button onClick={() => { zet("bekendeKlant", "nee"); zet("klantId", ""); setKiezen(false); }} className="rounded-lg border-2 p-3 text-left"
-              style={{ borderColor: f.bekendeKlant === "nee" ? C.staalDonker : "#CDD3D9", background: "#fff" }}>
+              style={{ borderColor: f.bekendeKlant === "nee" ? C.staalDonker : "#D8E3DD", background: "#fff" }}>
               <div className="flex items-center gap-2 text-sm font-bold" style={{ color: C.inkt }}><Building2 size={16} style={{ color: C.grijs }} /> Nee, nieuwe locatie</div>
               <div className="text-xs mt-1" style={{ color: C.grijs }}>Wij leggen uw gegevens vast als paspoort voor de volgende keer.</div>
             </button>
@@ -2001,7 +2001,7 @@ function WizStart({ f, zet, vul, klanten = [], eigenKlant = null }) {
             <div className="mb-4">
               <Label verplicht>Kies het bedrijf uit het klantenbestand</Label>
               <select value={f.klantId || ""} onChange={(e) => { const k = klanten.find((x) => x.id === e.target.value); if (k) { vul(k); setKiezen(false); } }}
-                className="w-full rounded-md border px-3 py-2.5 text-sm bg-white" style={{ borderColor: "#CDD3D9", color: C.inkt }}>
+                className="w-full rounded-md border px-3 py-2.5 text-sm bg-white" style={{ borderColor: "#D8E3DD", color: C.inkt }}>
                 <option value="">— Selecteer bedrijf —</option>
                 {klanten.map((k) => <option key={k.id} value={k.id}>{k.naam}{k.plaats ? ` · ${k.plaats}` : ""} ({paspoortScore(k).pct}% paspoort)</option>)}
               </select>
@@ -2059,7 +2059,7 @@ function WizWerk({ f, zet }) {
           const aan = f.werksoort === o.id;
           return (
             <button key={o.id} onClick={() => zet("werksoort", o.id)} className="rounded-lg border-2 px-3 py-3 text-left"
-              style={{ borderColor: aan ? C.oranje : "#CDD3D9", background: aan ? "#FFF4EC" : "#fff" }}>
+              style={{ borderColor: aan ? C.oranje : "#D8E3DD", background: aan ? "#FFF4EC" : "#fff" }}>
               <o.icoon size={18} style={{ color: aan ? C.oranjeDiep : C.grijs }} />
               <div className="text-sm font-semibold mt-1.5" style={{ color: C.inkt }}>{o.naam}</div>
               <div className="text-xs" style={{ color: C.grijs }}>± {o.uren} uur</div>
@@ -2069,14 +2069,14 @@ function WizWerk({ f, zet }) {
       </div>
 
       <Label verplicht>Om welke installatie gaat het?</Label>
-      <select value={f.asset} onChange={(e) => zet("asset", e.target.value)} className="w-full rounded-md border px-3 py-2 text-sm mb-4 bg-white" style={{ borderColor: "#CDD3D9", color: C.inkt }}>
+      <select value={f.asset} onChange={(e) => zet("asset", e.target.value)} className="w-full rounded-md border px-3 py-2 text-sm mb-4 bg-white" style={{ borderColor: "#D8E3DD", color: C.inkt }}>
         <option value="">— Kies een installatie —</option>
         {assetsVoor(f).map((a) => <option key={a.id} value={a.id}>{a.id} — {a.naam}</option>)}
         <option value="OVERIG">Anders / terrein</option>
       </select>
 
       <Label verplicht>Welk product?</Label>
-      <select value={f.product} onChange={(e) => zet("product", e.target.value)} className="w-full rounded-md border px-3 py-2 text-sm mb-3 bg-white" style={{ borderColor: "#CDD3D9", color: C.inkt }}>
+      <select value={f.product} onChange={(e) => zet("product", e.target.value)} className="w-full rounded-md border px-3 py-2 text-sm mb-3 bg-white" style={{ borderColor: "#D8E3DD", color: C.inkt }}>
         <option value="">— Kies een product —</option>
         {productenVoor(f).map((p) => <option key={p.naam} value={p.naam}>{p.naam}</option>)}
       </select>
@@ -2087,13 +2087,13 @@ function WizWerk({ f, zet }) {
 
       <Label>Veiligheidsinformatieblad (MSDS)</Label>
       <label className="w-full flex items-center justify-center gap-2 rounded-md border-2 border-dashed px-3 py-3 text-sm font-semibold mb-2 cursor-pointer"
-        style={{ borderColor:f.msdsBestand?C.groen:'#CDD3D9',color:f.msdsBestand?C.groen:C.grijs,background:f.msdsBestand?'#e8f5ee':'#fff' }}>
+        style={{ borderColor:f.msdsBestand?C.groen:'#D8E3DD',color:f.msdsBestand?C.groen:C.grijs,background:f.msdsBestand?'#DEF2E6':'#fff' }}>
         <FileText size={16}/> {uploadBezig?'Bestand uploaden…':f.msdsBestand?`Geüpload: ${f.msdsBestand.naam}`:'Kies PDF, JPEG of PNG (max. 10 MB)'}
         <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp" disabled={uploadBezig} className="sr-only" onChange={e=>{bijlageToevoegen(e.target.files?.[0],'msds');e.target.value='';}}/>
       </label>
       <Label>Foto's van de situatie</Label>
       <label className="w-full flex items-center justify-center gap-2 rounded-md border-2 border-dashed px-3 py-3 text-sm font-semibold mb-2 cursor-pointer"
-        style={{ borderColor:f.fotos?C.groen:'#CDD3D9',color:f.fotos?C.groen:C.grijs,background:f.fotos?'#e8f5ee':'#fff' }}>
+        style={{ borderColor:f.fotos?C.groen:'#D8E3DD',color:f.fotos?C.groen:C.grijs,background:f.fotos?'#DEF2E6':'#fff' }}>
         <Camera size={16}/> {uploadBezig?'Foto uploaden…':f.fotos>0?`${f.fotos} foto(s) opgeslagen — voeg toe`:'Foto maken of uploaden (max. 10 MB)'}
         <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" disabled={uploadBezig} className="sr-only" onChange={e=>{bijlageToevoegen(e.target.files?.[0],'foto');e.target.value='';}}/>
       </label>
@@ -2104,7 +2104,7 @@ function WizWerk({ f, zet }) {
       <Label>Gevaren van uw product en installatie</Label>
       <textarea value={f.omschrijving} onChange={(e) => zet("omschrijving", e.target.value)} rows={3}
         placeholder="Restdruk, temperatuur, resten product, bijzonderheden…"
-        className="w-full rounded-md border px-3 py-2 text-sm mb-4 bg-white" style={{ borderColor: "#CDD3D9", color: C.inkt }} />
+        className="w-full rounded-md border px-3 py-2 text-sm mb-4 bg-white" style={{ borderColor: "#D8E3DD", color: C.inkt }} />
     </div>
   );
 }
@@ -2154,7 +2154,7 @@ function WizVeiligheid({ f, zet }) {
       <Label>Walkietalkies nodig?</Label>
       <div className="mb-4">
         <button onClick={() => zet("walkie", !f.walkie)} className="flex items-center gap-2 rounded-md border px-3 py-2 text-sm font-semibold"
-          style={{ borderColor: f.walkie ? C.staalDonker : "#CDD3D9", background: f.walkie ? C.staalDonker : "#fff", color: f.walkie ? "#fff" : C.grijs }}>
+          style={{ borderColor: f.walkie ? C.staalDonker : "#D8E3DD", background: f.walkie ? C.staalDonker : "#fff", color: f.walkie ? "#fff" : C.grijs }}>
           <Radio size={15} /> {f.walkie ? "Ja, meenemen" : "Niet nodig"}
         </button>
       </div>
@@ -2204,13 +2204,13 @@ function WizLossen({ f, zet }) {
 function WizKlaar({ f, wp, nr, terug }) {
   return (
     <div className="text-center py-6">
-      <div className="w-16 h-16 rounded-full mx-auto flex items-center justify-center mb-4" style={{ background: "#E8F5EE" }}>
+      <div className="w-16 h-16 rounded-full mx-auto flex items-center justify-center mb-4" style={{ background: "#DEF2E6" }}>
         <CheckCircle2 size={32} style={{ color: C.groen }} />
       </div>
       <h2 className="text-xl font-bold mb-1" style={{ color: C.inkt, fontFamily: DISPLAY }}>Aanvraag ontvangen</h2>
       <div className="text-sm font-bold tracking-widest mb-4" style={{ fontFamily: MONO, color: C.staal }}>{nr}</div>
 
-      <div className="rounded-lg border p-4 text-left mx-auto mb-4" style={{ borderColor: "#CDD3D9", background: "#fff", maxWidth: "28rem" }}>
+      <div className="rounded-lg border p-4 text-left mx-auto mb-4" style={{ borderColor: "#D8E3DD", background: "#fff", maxWidth: "28rem" }}>
         <div className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: C.grijs }}>Wat er nu gebeurt</div>
         <ol className="flex flex-col gap-2.5">
           {[
@@ -2227,7 +2227,7 @@ function WizKlaar({ f, wp, nr, terug }) {
       </div>
 
       <Hint kleur="groen">Schakel in de zwarte demobalk bovenaan naar <b>Planning</b> om te zien hoe deze aanvraag binnenkomt en ingepland wordt.</Hint>
-      <button onClick={terug} className="text-sm font-semibold rounded-md px-4 py-2 border" style={{ color: C.staal, borderColor: "#CDD3D9" }}>Terug naar website</button>
+      <button onClick={terug} className="text-sm font-semibold rounded-md px-4 py-2 border" style={{ color: C.staal, borderColor: "#D8E3DD" }}>Terug naar website</button>
     </div>
   );
 }
@@ -2266,9 +2266,9 @@ function beoordeelInzet(p, rolCode, dag, bezetting, extraEis) {
 
 function PlanChip({ kleur, children }) {
   const m = {
-    groen: ["#E8F5EE", C.groenDiep], amber: ["#FBF7EA", "#6E5309"],
-    rood: ["#FBEAE8", C.rood], blauw: ["#EAF1F6", C.blauw], grijs: ["#EEF0F2", C.grijs],
-  }[kleur] || ["#EEF0F2", C.grijs];
+    groen: ["#DEF2E6", C.groenDiep], amber: ["#FBF7EA", "#6E5309"],
+    rood: ["#FBEAE8", C.rood], blauw: ["#EAF1F6", C.blauw], grijs: ["#F4F7F2", C.grijs],
+  }[kleur] || ["#F4F7F2", C.grijs];
   return <span className="text-xs font-bold rounded-full px-2.5 py-0.5 whitespace-nowrap" style={{ background: m[0], color: m[1] }}>{children}</span>;
 }
 
@@ -2278,10 +2278,10 @@ function WeekBalk({ weekStart, zet, extra }) {
   const isDezeWeek = weekStart === maandagVan(VANDAAG_ISO);
   return (
     <div className="flex flex-wrap items-center gap-2 mb-4">
-      <button onClick={() => zet(plusDagen(weekStart, -7))} className="flex items-center gap-1 text-sm font-semibold rounded-md px-3 py-2 border bg-white" style={{ color: C.staal, borderColor: "#CDD3D9" }}>
+      <button onClick={() => zet(plusDagen(weekStart, -7))} className="flex items-center gap-1 text-sm font-semibold rounded-md px-3 py-2 border bg-white" style={{ color: C.staal, borderColor: "#D8E3DD" }}>
         <ChevronLeft size={15} /> Vorige
       </button>
-      <button onClick={() => zet(plusDagen(weekStart, 7))} className="flex items-center gap-1 text-sm font-semibold rounded-md px-3 py-2 border bg-white" style={{ color: C.staal, borderColor: "#CDD3D9" }}>
+      <button onClick={() => zet(plusDagen(weekStart, 7))} className="flex items-center gap-1 text-sm font-semibold rounded-md px-3 py-2 border bg-white" style={{ color: C.staal, borderColor: "#D8E3DD" }}>
         Volgende <ChevronRight size={15} />
       </button>
       <div className="px-1">
@@ -2294,7 +2294,7 @@ function WeekBalk({ weekStart, zet, extra }) {
         </button>
       )}
       {[4, 8, 12].map((n) => (
-        <button key={n} onClick={() => zet(plusDagen(maandagVan(VANDAAG_ISO), n * 7))} className="text-xs font-semibold rounded-md px-2.5 py-1.5 border bg-white" style={{ color: C.grijs, borderColor: "#DDE1E4" }}>
+        <button key={n} onClick={() => zet(plusDagen(maandagVan(VANDAAG_ISO), n * 7))} className="text-xs font-semibold rounded-md px-2.5 py-1.5 border bg-white" style={{ color: C.grijs, borderColor: "#D8E3DD" }}>
           +{n} wk
         </button>
       ))}
@@ -2386,13 +2386,13 @@ function PlanDagstart({ bonnen, bezetting, aanvragen, reserveringen, medewerkers
 
       <SectieTitel>Opdrachten vandaag</SectieTitel>
       {vandaagBonnen.length === 0 && (
-        <div className="rounded-lg border-2 border-dashed p-6 text-center text-sm" style={{ borderColor: "#DDE1E4", color: C.grijs }}>
+        <div className="rounded-lg border-2 border-dashed p-6 text-center text-sm" style={{ borderColor: "#D8E3DD", color: C.grijs }}>
           Nog niets ingepland voor vandaag.
         </div>
       )}
       <div className="flex flex-col gap-2">
         {vandaagBonnen.map((b) => (
-          <div key={b.nr} className="bg-white rounded-lg border p-4" style={{ borderColor: b.status === "uitvoering" ? C.oranje : "#DDE1E4" }}>
+          <div key={b.nr} className="bg-white rounded-lg border p-4" style={{ borderColor: b.status === "uitvoering" ? C.oranje : "#D8E3DD" }}>
             <div className="flex flex-wrap items-center gap-2 mb-2">
               {b.status === "uitvoering" && (
                 <span className="relative flex h-2.5 w-2.5">
@@ -2418,7 +2418,7 @@ function PlanDagstart({ bonnen, bezetting, aanvragen, reserveringen, medewerkers
       <SectieTitel>Komende stops</SectieTitel>
       <div className="grid sm:grid-cols-3 gap-3">
         {komend.map((r) => (
-          <div key={r.id} className="bg-white rounded-lg border p-4" style={{ borderColor: "#DDE1E4" }}>
+          <div key={r.id} className="bg-white rounded-lg border p-4" style={{ borderColor: "#D8E3DD" }}>
             <div className="flex items-center gap-2 mb-1">
               <PlanChip kleur={r.status === "vast" ? "groen" : "amber"}>{r.status === "vast" ? "Vastgelegd" : "Optie"}</PlanChip>
               <span className="text-xs font-bold" style={{ color: C.grijs, fontFamily: MONO }}>{dagenTussen(VANDAAG_ISO, r.van)} dgn</span>
@@ -2435,7 +2435,7 @@ function PlanDagstart({ bonnen, bezetting, aanvragen, reserveringen, medewerkers
         {signalen.length === 0 && <div className="text-sm" style={{ color: C.grijs }}>Geen bijzonderheden.</div>}
         {signalen.map((s, i) => (
           <div key={i} className="bg-white rounded-lg border px-4 py-3 flex items-start gap-2.5 border-l-4"
-            style={{ borderColor: "#DDE1E4", borderLeftColor: s.k === "rood" ? C.rood : s.k === "amber" ? C.amber : s.k === "groen" ? C.groen : C.blauw }}>
+            style={{ borderColor: "#D8E3DD", borderLeftColor: s.k === "rood" ? C.rood : s.k === "amber" ? C.amber : s.k === "groen" ? C.groen : C.blauw }}>
             {s.k === "groen" ? <CheckCircle2 size={15} className="mt-0.5 shrink-0" style={{ color: C.groen }} />
               : s.k === "blauw" ? <Users size={15} className="mt-0.5 shrink-0" style={{ color: C.blauw }} />
                 : <AlertTriangle size={15} className="mt-0.5 shrink-0" style={{ color: s.k === "rood" ? C.rood : C.amber }} />}
@@ -2482,11 +2482,11 @@ function MailNaarAanvraag({ dienIn, klaar }) {
       <div className="flex items-center gap-2 mb-2"><Zap size={14} style={{ color: C.oranjeDiep }} /><span className="text-sm font-bold" style={{ color: C.inkt }}>Nieuwe aanvraag uit tekst</span>
         <button onClick={() => setOpen(false)} className="ml-auto" aria-label="Sluiten"><X size={15} style={{ color: C.grijs }} /></button></div>
       <div className="flex flex-wrap gap-1.5 mb-2">
-        {VOORBEELD_MAILS.map((v) => <button key={v.l} onClick={() => setTekst(v.t)} className="text-xs rounded-full px-2 py-0.5 border" style={{ borderColor: "#DDE1E4", color: C.grijs }}>{v.l}</button>)}
+        {VOORBEELD_MAILS.map((v) => <button key={v.l} onClick={() => setTekst(v.t)} className="text-xs rounded-full px-2 py-0.5 border" style={{ borderColor: "#D8E3DD", color: C.grijs }}>{v.l}</button>)}
       </div>
       <textarea value={tekst} onChange={(e) => setTekst(e.target.value)} rows={6} placeholder="Plak de mail of typ de telefoonnotitie…"
-        className="w-full rounded-md border px-2.5 py-2 text-sm" style={{ borderColor: "#CDD3D9", color: C.inkt }} />
-      <button onClick={maak} disabled={bezig || !tekst.trim()} className="mt-2 w-full text-sm font-bold rounded-md px-3 py-2 text-white" style={{ background: bezig || !tekst.trim() ? "#B4BAC1" : C.oranjeDiep }}>
+        className="w-full rounded-md border px-2.5 py-2 text-sm" style={{ borderColor: "#D8E3DD", color: C.inkt }} />
+      <button onClick={maak} disabled={bezig || !tekst.trim()} className="mt-2 w-full text-sm font-bold rounded-md px-3 py-2 text-white" style={{ background: bezig || !tekst.trim() ? "#A6B5B0" : C.oranjeDiep }}>
         {bezig ? "Uitlezen…" : "Uitlezen en als aanvraag klaarzetten"}
       </button>
       {fout && <div className="text-xs mt-2" style={{ color: C.rood }}>{fout}</div>}
@@ -2549,7 +2549,7 @@ function PlanAanvragen({ dienIn, aanvragen, bezetting, reserveringen, medewerker
           {filters.map(([id, l]) => (
             <button key={id} onClick={() => { setFilter(id); setSel(null); reset(); }}
               className="text-xs font-semibold rounded-full px-3 py-1.5 whitespace-nowrap"
-              style={{ background: filter === id ? C.staalDonker : "#fff", color: filter === id ? "#fff" : C.grijs, border: "1px solid #DDE1E4" }}>
+              style={{ background: filter === id ? C.staalDonker : "#fff", color: filter === id ? "#fff" : C.grijs, border: "1px solid #D8E3DD" }}>
               {l} {id !== "alle" && `(${aanvragen.filter((x) => x.status === id).length})`}
             </button>
           ))}
@@ -2557,7 +2557,7 @@ function PlanAanvragen({ dienIn, aanvragen, bezetting, reserveringen, medewerker
         <div className="flex flex-col gap-2">
           {lijst.map((x) => (
             <button key={x.nr} onClick={() => { setSel(x.nr); reset(); }} className="text-left rounded-lg border-2 bg-white p-3"
-              style={{ borderColor: a?.nr === x.nr ? C.staalDonker : x.type === "spoed" ? "#F0C4BF" : "#DDE1E4" }}>
+              style={{ borderColor: a?.nr === x.nr ? C.staalDonker : x.type === "spoed" ? "#F0C4BF" : "#D8E3DD" }}>
               <div className="flex items-center gap-2 mb-1">
                 <TypeChip type={x.type} />
                 <span className="text-xs font-bold tracking-wider" style={{ fontFamily: MONO, color: C.grijs }}>{x.nr}</span>
@@ -2577,14 +2577,14 @@ function PlanAanvragen({ dienIn, aanvragen, bezetting, reserveringen, medewerker
               </div>
             </button>
           ))}
-          {lijst.length === 0 && <div className="rounded-lg border-2 border-dashed p-6 text-center text-sm" style={{ borderColor: "#DDE1E4", color: C.grijs }}>Geen aanvragen in deze categorie.</div>}
+          {lijst.length === 0 && <div className="rounded-lg border-2 border-dashed p-6 text-center text-sm" style={{ borderColor: "#D8E3DD", color: C.grijs }}>Geen aanvragen in deze categorie.</div>}
         </div>
       </div>
 
       <div className="lg:col-span-3">
         {a && (
-          <div className="bg-white rounded-lg border" style={{ borderColor: "#DDE1E4" }}>
-            <div className="px-4 py-3.5 border-b" style={{ borderColor: "#E6E9EB" }}>
+          <div className="bg-white rounded-lg border" style={{ borderColor: "#D8E3DD" }}>
+            <div className="px-4 py-3.5 border-b" style={{ borderColor: "#D8E3DD" }}>
               <div className="flex flex-wrap items-center gap-2 mb-1">
                 <TypeChip type={a.type} /><TagPlaat code={a.asset} size="sm" />
                 <span className="text-xs font-bold tracking-wider" style={{ fontFamily: MONO, color: C.grijs }}>{a.nr}</span>
@@ -2615,9 +2615,9 @@ function PlanAanvragen({ dienIn, aanvragen, bezetting, reserveringen, medewerker
                   <span className="text-sm" style={{ color: "#6E5309" }}>{x}</span>
                 </div>
               ))}
-              {(a.bijlagen||[]).length>0 && <div className="rounded-lg border p-3 mt-4" style={{borderColor:'#d2e7d8',background:'#f8fcf8'}}>
-                <div className="text-xs font-bold mb-2" style={{color:'#217648'}}>Bijlagen bij de werkvoorbereiding ({a.bijlagen.length})</div>
-                <div className="flex flex-wrap gap-2">{a.bijlagen.map(b=><a key={b.id} href={b.url} target="_blank" rel="noreferrer" className="rounded-md border bg-white px-3 py-2 text-xs font-semibold flex items-center gap-2" style={{color:'#1e6947',borderColor:'#d3e6dc'}}><FileText size={14}/>{b.naam}</a>)}</div>
+              {(a.bijlagen||[]).length>0 && <div className="rounded-lg border p-3 mt-4" style={{borderColor:'#DEF2E6',background:'#F4F7F2'}}>
+                <div className="text-xs font-bold mb-2" style={{color:'#10312D'}}>Bijlagen bij de werkvoorbereiding ({a.bijlagen.length})</div>
+                <div className="flex flex-wrap gap-2">{a.bijlagen.map(b=><a key={b.id} href={b.url} target="_blank" rel="noreferrer" className="rounded-md border bg-white px-3 py-2 text-xs font-semibold flex items-center gap-2" style={{color:'#10312D',borderColor:'#D8E3DD'}}><FileText size={14}/>{b.naam}</a>)}</div>
               </div>}
 
               <div className="grid sm:grid-cols-2 gap-4 mt-4">
@@ -2647,22 +2647,22 @@ function PlanAanvragen({ dienIn, aanvragen, bezetting, reserveringen, medewerker
               </div>
 
               {a.dienst === 'verhuur' && ['nieuw','info_gevraagd'].includes(a.status) ? (
-                <div className="mt-5 pt-4 border-t" style={{borderColor:'#dce7df'}}>
+                <div className="mt-5 pt-4 border-t" style={{borderColor:'#D8E3DD'}}>
                   <div className="rounded-lg px-4 py-3 mb-3" style={{background:'#fff9e6',border:'1px solid #f1e4ae'}}><strong style={{color:'#665012'}}>Beoordeling machineverhuur nodig</strong><p className="mt-1 text-xs" style={{color:'#756640'}}>Bevestig beschikbaarheid, machine, machinist, transport, voorwaarden en tarief met de klant. Geen automatische reinigingswerkbon of inzetplanning genereren.</p><div className="mt-2 text-xs" style={{color:'#665012'}}>Periode: {a.datumWens||'Onbekend'} t/m {a.datumTot||'Onbekend'} · {a.bediening||'Bediening te bespreken'} · {a.transport||'Transport te bespreken'} · Contact: {a.email||a.tel||'Nog onbekend'}</div></div>
                   <div className="flex gap-2 flex-wrap"><button className="cw-btn cw-btn-dark" onClick={()=>behandelAanvraag(a.nr,'info_gevraagd','Beschikbaarheid, prijs, voorwaarden en uitvoering bevestigen; neem contact op met de aanvrager.')}><MessageSquare size={15}/> Markeer voor vervolgcontact</button><button onClick={()=>behandelAanvraag(a.nr,'afgewezen','Verhuuraanvraag niet uitvoerbaar; klant persoonlijk informeren.')} className="cw-btn" style={{background:'#fbeae8',color:'#9b3836'}}><XCircle size={15}/> Niet beschikbaar</button></div>
                 </div>
               ) : a.status !== "nieuw" && a.status !== "info_gevraagd" ? (
-                <div className="mt-5 pt-4 border-t text-sm" style={{ borderColor: "#E6E9EB", color: C.grijs }}>
+                <div className="mt-5 pt-4 border-t text-sm" style={{ borderColor: "#D8E3DD", color: C.grijs }}>
                   Deze aanvraag is afgehandeld ({a.status === "ingepland" ? "ingepland" : "afgewezen"}).
                 </div>
               ) : stap === null ? (
-                <div className="flex flex-wrap gap-2 mt-5 pt-4 border-t" style={{ borderColor: "#E6E9EB" }}>
+                <div className="flex flex-wrap gap-2 mt-5 pt-4 border-t" style={{ borderColor: "#D8E3DD" }}>
                   <button onClick={() => setStap("dag")} disabled={geblokkeerd} className="flex items-center gap-1.5 text-sm font-bold rounded-md px-4 py-2.5 text-white"
-                    style={{ background: geblokkeerd ? "#B4BAC1" : C.staalDonker, cursor: geblokkeerd ? "not-allowed" : "pointer" }}>
+                    style={{ background: geblokkeerd ? "#A6B5B0" : C.staalDonker, cursor: geblokkeerd ? "not-allowed" : "pointer" }}>
                     <CalendarDays size={15} /> Inplannen
                   </button>
                   <button onClick={() => behandelAanvraag(a.nr, "info_gevraagd", "Aanvullende informatie opgevraagd bij de klant: ontbrekende MSDS en foto's van de opstelplaats.")}
-                    className="flex items-center gap-1.5 text-sm font-semibold rounded-md px-4 py-2.5 border" style={{ color: C.staal, borderColor: "#CDD3D9" }}>
+                    className="flex items-center gap-1.5 text-sm font-semibold rounded-md px-4 py-2.5 border" style={{ color: C.staal, borderColor: "#D8E3DD" }}>
                     <MessageSquare size={15} /> Info opvragen
                   </button>
                   <button onClick={() => behandelAanvraag(a.nr, "afgewezen", "Afgewezen: geen capaciteit binnen het gevraagde venster.")}
@@ -2672,7 +2672,7 @@ function PlanAanvragen({ dienIn, aanvragen, bezetting, reserveringen, medewerker
                   {geblokkeerd && <div className="w-full text-xs mt-1" style={{ color: C.rood }}>Inplannen kan pas als de blokkades opgelost zijn — anders staat er straks een volle wagen te wachten.</div>}
                 </div>
               ) : stap === "dag" ? (
-                <div className="mt-5 pt-4 border-t" style={{ borderColor: "#E6E9EB" }}>
+                <div className="mt-5 pt-4 border-t" style={{ borderColor: "#D8E3DD" }}>
                   <div className="flex items-center gap-2 mb-3">
                     <span className="w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold text-white" style={{ background: C.oranje }}>1</span>
                     <span className="text-xs font-semibold uppercase tracking-wide" style={{ color: C.grijs }}>Kies wagen en dag · {manNodig} man nodig</span>
@@ -2682,7 +2682,7 @@ function PlanAanvragen({ dienIn, aanvragen, bezetting, reserveringen, medewerker
                     <span className="text-xs font-semibold" style={{ color: C.grijs }}>Duur van de opdracht:</span>
                     {[1, 2, 3, 5, 10].map((n) => (
                       <button key={n} onClick={() => setAantalDagen(n)} className="text-xs font-bold rounded-md px-3 py-1.5 border"
-                        style={{ background: aantalDagen === n ? C.staalDonker : "#fff", color: aantalDagen === n ? "#fff" : C.grijs, borderColor: "#DDE1E4" }}>
+                        style={{ background: aantalDagen === n ? C.staalDonker : "#fff", color: aantalDagen === n ? "#fff" : C.grijs, borderColor: "#D8E3DD" }}>
                         {n === 1 ? "1 dag" : `${n} dagen`}
                       </button>
                     ))}
@@ -2721,9 +2721,9 @@ function PlanAanvragen({ dienIn, aanvragen, bezetting, reserveringen, medewerker
                                   <button disabled={!kan} title={tekst} onClick={() => { setKeuze({ slot: k, wagen: w, dag: d, dagen: oordeel.dagen }); setStap("mensen"); }}
                                     className="w-full rounded text-xs font-semibold px-1 py-2 border"
                                     style={{
-                                      background: dicht ? "#F7F8F8" : kan ? "#E8F5EE" : tekst === "bezet" ? "#EEF0F2" : "#FBEAE8",
-                                      borderColor: kan ? "#BFE2CE" : tekst === "bezet" ? "#DDE1E4" : "#F0C4BF",
-                                      color: dicht ? "#C4CACF" : kan ? C.groenDiep : tekst === "bezet" ? C.grijs : C.rood,
+                                      background: dicht ? "#F4F7F2" : kan ? "#DEF2E6" : tekst === "bezet" ? "#F4F7F2" : "#FBEAE8",
+                                      borderColor: kan ? "#DEF2E6" : tekst === "bezet" ? "#D8E3DD" : "#F0C4BF",
+                                      color: dicht ? "#A6B5B0" : kan ? C.groenDiep : tekst === "bezet" ? C.grijs : C.rood,
                                       cursor: kan ? "pointer" : "not-allowed",
                                       lineHeight: 1.15,
                                     }}>
@@ -2743,7 +2743,7 @@ function PlanAanvragen({ dienIn, aanvragen, bezetting, reserveringen, medewerker
                   <button onClick={reset} className="text-xs font-semibold mt-2" style={{ color: C.grijs }}>Annuleren</button>
                 </div>
               ) : (
-                <div className="mt-5 pt-4 border-t" style={{ borderColor: "#E6E9EB" }}>
+                <div className="mt-5 pt-4 border-t" style={{ borderColor: "#D8E3DD" }}>
                   <div className="flex items-center gap-2 mb-1">
                     <span className="w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold text-white" style={{ background: C.oranje }}>2</span>
                     <span className="text-xs font-semibold uppercase tracking-wide" style={{ color: C.grijs }}>Wijs mensen toe</span>
@@ -2764,7 +2764,7 @@ function PlanAanvragen({ dienIn, aanvragen, bezetting, reserveringen, medewerker
                       return alGekozen || !beoordeelInzet(p, rolCode, keuze.dag.id, bezetting, null).kan;
                     });
                     return (
-                      <div key={i} className="rounded-lg border p-3 mb-2" style={{ borderColor: toewijzing[i] ? "#BFE2CE" : "#DDE1E4", background: toewijzing[i] ? "#F6FBF8" : "#fff" }}>
+                      <div key={i} className="rounded-lg border p-3 mb-2" style={{ borderColor: toewijzing[i] ? "#DEF2E6" : "#D8E3DD", background: toewijzing[i] ? "#F4F7F2" : "#fff" }}>
                         <div className="flex items-center gap-2 mb-2">
                           <HardHat size={14} style={{ color: c.vast ? C.grijs : C.oranje }} />
                           <span className="text-sm font-bold" style={{ color: C.inkt }}>{c.rol}</span>
@@ -2788,13 +2788,13 @@ function PlanAanvragen({ dienIn, aanvragen, bezetting, reserveringen, medewerker
                                 title={kan ? (oordeel.waarschuwing || "Beschikbaar") : reden}
                                 className="rounded-md border px-2.5 py-1.5 text-xs font-semibold text-left"
                                 style={{
-                                  borderColor: gekozen ? C.groenDiep : kan ? "#CDD3D9" : "#EEF0F2",
+                                  borderColor: gekozen ? C.groenDiep : kan ? "#D8E3DD" : "#F4F7F2",
                                   background: gekozen ? C.groenDiep : "#fff",
-                                  color: gekozen ? "#fff" : kan ? C.inkt : "#B4BAC1",
+                                  color: gekozen ? "#fff" : kan ? C.inkt : "#A6B5B0",
                                   cursor: kan || gekozen ? "pointer" : "not-allowed",
                                 }}>
                                 {p.naam}
-                                {!kan && !gekozen && <span className="block text-xs font-normal" style={{ color: "#B4BAC1" }}>{reden}</span>}
+                                {!kan && !gekozen && <span className="block text-xs font-normal" style={{ color: "#A6B5B0" }}>{reden}</span>}
                                 {kan && oordeel.waarschuwing && !gekozen && <span className="block text-xs font-normal" style={{ color: C.amber }}>{oordeel.waarschuwing}</span>}
                               </button>
                             );
@@ -2807,13 +2807,13 @@ function PlanAanvragen({ dienIn, aanvragen, bezetting, reserveringen, medewerker
                   {extraEis && !gasmeetDekking && <Hint>Deze klus vraagt gasmeting. Zorg dat minstens één van de toegewezen mensen gasmeetbevoegd is.</Hint>}
 
                   <div className="flex flex-wrap gap-2 mt-3">
-                    <button onClick={() => setStap("dag")} className="flex items-center gap-1.5 text-sm font-semibold rounded-md px-4 py-2.5 border" style={{ color: C.staal, borderColor: "#CDD3D9" }}>
+                    <button onClick={() => setStap("dag")} className="flex items-center gap-1.5 text-sm font-semibold rounded-md px-4 py-2.5 border" style={{ color: C.staal, borderColor: "#D8E3DD" }}>
                       <ChevronLeft size={15} /> Andere dag
                     </button>
                     <button disabled={!alleRollenGevuld || (extraEis && !gasmeetDekking)}
                       onClick={() => { planIn(a, keuze.wagen, keuze.dagen, a.crew.map((c, i) => ({ rol: c.rol, ...toewijzing[i] }))); reset(); setSel(null); }}
                       className="flex items-center gap-1.5 text-sm font-bold rounded-md px-5 py-2.5 text-white"
-                      style={{ background: alleRollenGevuld && !(extraEis && !gasmeetDekking) ? C.oranjeDiep : "#B4BAC1", cursor: alleRollenGevuld ? "pointer" : "not-allowed" }}>
+                      style={{ background: alleRollenGevuld && !(extraEis && !gasmeetDekking) ? C.oranjeDiep : "#A6B5B0", cursor: alleRollenGevuld ? "pointer" : "not-allowed" }}>
                       <CheckCircle2 size={15} /> Bevestig planning
                     </button>
                     <button onClick={reset} className="text-xs font-semibold px-2" style={{ color: C.grijs }}>Annuleren</button>
@@ -2867,7 +2867,7 @@ function PlanWeekbord({ bezetting, reserveringen, materieel, geefVrij, weekStart
         </div>
       )}
 
-      <div className="bg-white rounded-lg border p-4 overflow-x-auto" style={{ borderColor: "#DDE1E4" }}>
+      <div className="bg-white rounded-lg border p-4 overflow-x-auto" style={{ borderColor: "#D8E3DD" }}>
         <table className="w-full">
           <thead>
             <tr>
@@ -2878,9 +2878,9 @@ function PlanWeekbord({ bezetting, reserveringen, materieel, geefVrij, weekStart
                 const totaal = bezet + res;
                 return (
                   <th key={d.id} className="pb-2 px-1">
-                    <div className="text-xs font-bold" style={{ color: d.man === 0 ? "#B4BAC1" : C.inkt }}>{d.label}</div>
+                    <div className="text-xs font-bold" style={{ color: d.man === 0 ? "#A6B5B0" : C.inkt }}>{d.label}</div>
                     <div className="text-xs" style={{ color: totaal > d.man ? C.rood : totaal >= d.man && d.man > 0 ? C.amber : C.grijs }}>{totaal}/{d.man} man</div>
-                    <span className="inline-block rounded-full overflow-hidden mt-1" style={{ width: "52px", height: "4px", background: "#E6E9EB" }}>
+                    <span className="inline-block rounded-full overflow-hidden mt-1" style={{ width: "52px", height: "4px", background: "#D8E3DD" }}>
                       <span className="inline-block h-full align-top" style={{ width: `${d.man ? Math.min(100, (bezet / d.man) * 100) : 0}%`, background: C.blauw }} />
                       <span className="inline-block h-full align-top" style={{ width: `${d.man ? Math.min(100 - Math.min(100, (bezet / d.man) * 100), (res / d.man) * 100) : 0}%`, background: C.oranje }} />
                     </span>
@@ -2905,7 +2905,7 @@ function PlanWeekbord({ bezetting, reserveringen, materieel, geefVrij, weekStart
                     <td key={d.id} className="p-1" style={{ minWidth: "116px", verticalAlign: "top" }}>
                       {b ? (
                         <button onClick={() => setSel(sel === k ? null : k)} className="w-full text-left rounded-md px-2 py-2 border-l-4"
-                          style={{ background: sel === k ? "#F2F3F1" : "#fff", borderLeftColor: kleur, boxShadow: "0 1px 2px rgba(0,0,0,0.08)" }}>
+                          style={{ background: sel === k ? "#F4F7F2" : "#fff", borderLeftColor: kleur, boxShadow: "0 1px 2px rgba(0,0,0,0.08)" }}>
                           <div className="text-xs font-bold leading-tight" style={{ color: C.inkt }}>{b.titel}</div>
                           <div className="text-xs" style={{ color: C.grijs }}>{b.klant} · {b.man} man</div>
                           {b.namen && <div className="text-xs mt-1" style={{ color: C.grijs }}>{b.namen.join(", ")}</div>}
@@ -2915,7 +2915,7 @@ function PlanWeekbord({ bezetting, reserveringen, materieel, geefVrij, weekStart
                           {mat.reden}
                         </div>
                       ) : (
-                        <div className="rounded-md py-2 text-center text-xs" style={{ background: d.man === 0 ? "#F7F8F8" : C.beton, color: "#B4BAC1" }}>
+                        <div className="rounded-md py-2 text-center text-xs" style={{ background: d.man === 0 ? "#F4F7F2" : C.beton, color: "#A6B5B0" }}>
                           {d.man === 0 ? "gesloten" : "vrij"}
                         </div>
                       )}
@@ -2929,7 +2929,7 @@ function PlanWeekbord({ bezetting, reserveringen, materieel, geefVrij, weekStart
       </div>
 
       {sel && bezetting[sel] && (
-        <div className="mt-3 bg-white rounded-lg border p-4" style={{ borderColor: "#DDE1E4" }}>
+        <div className="mt-3 bg-white rounded-lg border p-4" style={{ borderColor: "#D8E3DD" }}>
           <div className="flex flex-wrap items-center gap-2 mb-2">
             <span className="text-sm font-bold" style={{ color: C.inkt }}>{bezetting[sel].titel}</span>
             <TypeChip type={bezetting[sel].type} />
@@ -2998,7 +2998,7 @@ function PlanVooruitblik({ bezetting, reserveringen, materieel, zetReservering, 
         <div className="flex gap-1 ml-auto">
           {[8, 16, 26, 52].map((n) => (
             <button key={n} onClick={() => setHorizon(n)} className="text-xs font-semibold rounded-md px-2.5 py-1.5 border"
-              style={{ background: horizon === n ? C.staalDonker : "#fff", color: horizon === n ? "#fff" : C.grijs, borderColor: "#DDE1E4" }}>
+              style={{ background: horizon === n ? C.staalDonker : "#fff", color: horizon === n ? "#fff" : C.grijs, borderColor: "#D8E3DD" }}>
               {n} wk
             </button>
           ))}
@@ -3009,7 +3009,7 @@ function PlanVooruitblik({ bezetting, reserveringen, materieel, zetReservering, 
       </div>
 
       {formOpen && (
-        <div className="bg-white rounded-lg border p-4 mb-4" style={{ borderColor: "#DDE1E4" }}>
+        <div className="bg-white rounded-lg border p-4 mb-4" style={{ borderColor: "#D8E3DD" }}>
           <div className="text-xs font-semibold uppercase tracking-wide mb-3" style={{ color: C.grijs }}>Nieuw stopvenster vastleggen</div>
           <div className="grid sm:grid-cols-2 gap-x-4">
             <div>
@@ -3049,7 +3049,7 @@ function PlanVooruitblik({ bezetting, reserveringen, materieel, zetReservering, 
         </div>
       )}
 
-      <div className="bg-white rounded-lg border overflow-hidden" style={{ borderColor: "#DDE1E4" }}>
+      <div className="bg-white rounded-lg border overflow-hidden" style={{ borderColor: "#D8E3DD" }}>
         {weken.map((w, i) => {
           const pctBezet = w.cap ? (w.bezet / w.cap) * 100 : 0;
           const pctVast = w.cap ? (w.resVast / w.cap) * 100 : 0;
@@ -3058,14 +3058,14 @@ function PlanVooruitblik({ bezetting, reserveringen, materieel, zetReservering, 
           return (
             <div key={w.start}>
               {maandGrens(w, i) && (
-                <div className="px-4 py-1.5 text-xs font-bold uppercase tracking-widest" style={{ background: C.staalDonker, color: "#9AA3AD" }}>
+                <div className="px-4 py-1.5 text-xs font-bold uppercase tracking-widest" style={{ background: C.staalDonker, color: "#A6B5B0" }}>
                   {MAANDNAMEN[isoNaarDatum(w.start).getMonth()]} {isoNaarDatum(w.start).getFullYear()}
                 </div>
               )}
-              <button onClick={() => gaNaarWeek(w.start)} className="w-full text-left px-4 py-2.5 border-t flex flex-wrap items-center gap-3" style={{ borderColor: "#EEF0F2" }}>
+              <button onClick={() => gaNaarWeek(w.start)} className="w-full text-left px-4 py-2.5 border-t flex flex-wrap items-center gap-3" style={{ borderColor: "#F4F7F2" }}>
                 <span className="text-xs font-bold" style={{ color: C.inkt, fontFamily: MONO, minWidth: "3.2rem" }}>wk {weeknummer(w.start)}</span>
                 <span className="text-xs" style={{ color: C.grijs, minWidth: "5.5rem" }}>{isoNaarDatum(w.start).getDate()} {MAANDNAMEN[isoNaarDatum(w.start).getMonth()]}</span>
-                <span className="rounded-full overflow-hidden inline-block flex-1" style={{ height: "12px", background: "#EEF0F2", minWidth: "8rem" }}>
+                <span className="rounded-full overflow-hidden inline-block flex-1" style={{ height: "12px", background: "#F4F7F2", minWidth: "8rem" }}>
                   <span className="inline-block h-full align-top" style={{ width: `${pctBezet}%`, background: C.blauw }} />
                   <span className="inline-block h-full align-top" style={{ width: `${pctVast}%`, background: C.oranje }} />
                   <span className="inline-block h-full align-top" style={{ width: `${pctOptie}%`, background: "#EFD9A8" }} />
@@ -3091,7 +3091,7 @@ function PlanVooruitblik({ bezetting, reserveringen, materieel, zetReservering, 
       <SectieTitel>Stops en turnarounds</SectieTitel>
       <div className="flex flex-col gap-2">
         {reserveringen.sort((a, b) => a.van.localeCompare(b.van)).map((r) => (
-          <div key={r.id} className="bg-white rounded-lg border p-4" style={{ borderColor: r.status === "vast" ? "#FFD9BD" : "#DDE1E4" }}>
+          <div key={r.id} className="bg-white rounded-lg border p-4" style={{ borderColor: r.status === "vast" ? "#FFD9BD" : "#D8E3DD" }}>
             <div className="flex flex-wrap items-center gap-2 mb-1">
               <span className="text-xs font-bold tracking-wider" style={{ fontFamily: MONO, color: C.grijs }}>{r.id}</span>
               <span className="text-sm font-bold" style={{ color: C.inkt }}>{r.titel}</span>
@@ -3104,7 +3104,7 @@ function PlanVooruitblik({ bezetting, reserveringen, materieel, zetReservering, 
               {r.klant} · {labelDatum(r.van)} — {labelDatum(r.tot)} · {dagenTussen(r.van, r.tot)} dagen · {r.man} man per dag · {r.wagens} wagen(s)
               {" · "}totaal {r.man * dagenTussen(r.van, r.tot)} mandagen
             </div>
-            {r.notitie && <div className="text-sm mb-2" style={{ color: "#3D4650" }}>{r.notitie}</div>}
+            {r.notitie && <div className="text-sm mb-2" style={{ color: "#10312D" }}>{r.notitie}</div>}
             <div className="flex flex-wrap gap-2">
               {r.status === "optie" ? (
                 <button onClick={() => zetReservering({ ...r, status: "vast", notitie: "Bevestigd door klant; capaciteit definitief geblokkeerd." })}
@@ -3113,11 +3113,11 @@ function PlanVooruitblik({ bezetting, reserveringen, materieel, zetReservering, 
                 </button>
               ) : (
                 <button onClick={() => zetReservering({ ...r, status: "optie", notitie: "Teruggezet naar optie." })}
-                  className="flex items-center gap-1.5 text-xs font-semibold rounded-md px-3 py-2 border" style={{ color: C.staal, borderColor: "#CDD3D9" }}>
+                  className="flex items-center gap-1.5 text-xs font-semibold rounded-md px-3 py-2 border" style={{ color: C.staal, borderColor: "#D8E3DD" }}>
                   <RotateCcw size={14} /> Terug naar optie
                 </button>
               )}
-              <button onClick={() => gaNaarWeek(maandagVan(r.van))} className="flex items-center gap-1.5 text-xs font-semibold rounded-md px-3 py-2 border" style={{ color: C.staal, borderColor: "#CDD3D9" }}>
+              <button onClick={() => gaNaarWeek(maandagVan(r.van))} className="flex items-center gap-1.5 text-xs font-semibold rounded-md px-3 py-2 border" style={{ color: C.staal, borderColor: "#D8E3DD" }}>
                 <CalendarDays size={14} /> Naar die week
               </button>
               <button onClick={() => verwijderReservering(r.id)} className="flex items-center gap-1.5 text-xs font-semibold rounded-md px-3 py-2 border" style={{ color: C.rood, borderColor: "#F0C4BF" }}>
@@ -3139,7 +3139,7 @@ function PlanVooruitblik({ bezetting, reserveringen, materieel, zetReservering, 
 function VoortgangBalk({ deel, totaal, kleurVol = C.rood }) {
   const pct = totaal > 0 ? Math.min(100, Math.round((deel / totaal) * 100)) : 0;
   return (
-    <span className="rounded-full overflow-hidden inline-block" style={{ width: "100%", height: "8px", background: "#E6E9EB" }}>
+    <span className="rounded-full overflow-hidden inline-block" style={{ width: "100%", height: "8px", background: "#D8E3DD" }}>
       <span className="block h-full rounded-full" style={{ width: `${pct}%`, background: pct > 100 ? kleurVol : pct > 85 ? C.amber : C.groen }} />
     </span>
   );
@@ -3191,7 +3191,7 @@ function PlanOpdrachten({ opdrachten, bonnen, zetOpdracht, factureerOpdracht }) 
             const klaar = bonnenVan(bonnen, x.nr).filter((b) => ["afgerond", "getekend", "gefactureerd"].includes(b.status)).length;
             return (
               <button key={x.nr} onClick={() => { setSel(x.nr); setMwOpen(false); }} className="text-left rounded-lg border-2 bg-white p-3"
-                style={{ borderColor: o?.nr === x.nr ? C.staalDonker : "#DDE1E4" }}>
+                style={{ borderColor: o?.nr === x.nr ? C.staalDonker : "#D8E3DD" }}>
                 <div className="flex items-center gap-2 mb-1">
                   <TypeChip type={x.type} />
                   <span className="text-xs font-bold tracking-wider" style={{ fontFamily: MONO, color: C.grijs }}>{x.nr}</span>
@@ -3215,8 +3215,8 @@ function PlanOpdrachten({ opdrachten, bonnen, zetOpdracht, factureerOpdracht }) 
 
       <div className="lg:col-span-3">
         {o && (
-          <div className="bg-white rounded-lg border" style={{ borderColor: "#DDE1E4" }}>
-            <div className="px-4 py-3.5 border-b" style={{ borderColor: "#E6E9EB" }}>
+          <div className="bg-white rounded-lg border" style={{ borderColor: "#D8E3DD" }}>
+            <div className="px-4 py-3.5 border-b" style={{ borderColor: "#D8E3DD" }}>
               <div className="flex flex-wrap items-center gap-2 mb-1">
                 <TypeChip type={o.type} /><TagPlaat code={o.asset} size="sm" />
                 <span className="text-xs font-bold tracking-wider" style={{ fontFamily: MONO, color: C.grijs }}>{o.nr}</span>
@@ -3256,7 +3256,7 @@ function PlanOpdrachten({ opdrachten, bonnen, zetOpdracht, factureerOpdracht }) 
               <div className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: C.grijs }}>Dagen</div>
               <div className="flex flex-col gap-1.5 mb-4">
                 {eigen.map((b) => (
-                  <div key={b.nr} className="rounded-lg border px-3 py-2 flex flex-wrap items-center gap-x-3 gap-y-1" style={{ borderColor: "#DDE1E4" }}>
+                  <div key={b.nr} className="rounded-lg border px-3 py-2 flex flex-wrap items-center gap-x-3 gap-y-1" style={{ borderColor: "#D8E3DD" }}>
                     <span className="text-xs font-bold" style={{ fontFamily: MONO, color: C.staal, minWidth: "7.5rem" }}>{b.dag}</span>
                     <span className="text-xs" style={{ fontFamily: MONO, color: C.grijs }}>{b.nr}</span>
                     <span className="text-xs flex-1" style={{ color: C.grijs, minWidth: "8rem" }}>{b.crew.length} man · {b.wagen}</span>
@@ -3280,7 +3280,7 @@ function PlanOpdrachten({ opdrachten, bonnen, zetOpdracht, factureerOpdracht }) 
                       const ws = weekstaatVan(o, w);
                       const mu = gereed.reduce((s, b) => s + urenUit(b.seconden) * b.man, 0);
                       return (
-                        <div key={w} className="rounded-lg border p-3" style={{ borderColor: ws ? "#BFE2CE" : "#DDE1E4", background: ws ? "#F6FBF8" : "#fff" }}>
+                        <div key={w} className="rounded-lg border p-3" style={{ borderColor: ws ? "#DEF2E6" : "#D8E3DD", background: ws ? "#F4F7F2" : "#fff" }}>
                           <div className="flex flex-wrap items-center gap-2 mb-1">
                             <span className="text-sm font-bold" style={{ color: C.inkt }}>Week {weeknummer(w)}</span>
                             <span className="text-xs" style={{ color: C.grijs }}>{labelDatum(w)} — {labelDatum(plusDagen(w, 4))}</span>
@@ -3298,7 +3298,7 @@ function PlanOpdrachten({ opdrachten, bonnen, zetOpdracht, factureerOpdracht }) 
                                 <button disabled={gereed.length === 0}
                                   onClick={() => pdfDownload(maakWeekstaat(o, gereed, w, null), `Weekstaat-concept-${o.nr}.pdf`)}
                                   className="flex items-center gap-1.5 text-xs font-semibold rounded-md px-3 py-2 border"
-                                  style={{ color: gereed.length ? C.staal : "#B4BAC1", borderColor: "#CDD3D9" }}>
+                                  style={{ color: gereed.length ? C.staal : "#A6B5B0", borderColor: "#D8E3DD" }}>
                                   <FileText size={13} /> Concept bekijken
                                 </button>
                                 <span className="text-xs self-center" style={{ color: C.grijs }}>
@@ -3317,7 +3317,7 @@ function PlanOpdrachten({ opdrachten, bonnen, zetOpdracht, factureerOpdracht }) 
               {/* Meerwerk */}
               <div className="flex items-center gap-2 mb-2">
                 <span className="text-xs font-semibold uppercase tracking-wide" style={{ color: C.grijs }}>Meer- en minderwerk</span>
-                <button onClick={() => setMwOpen(!mwOpen)} className="text-xs font-semibold rounded-md px-2.5 py-1 border" style={{ color: C.staal, borderColor: "#CDD3D9" }}>
+                <button onClick={() => setMwOpen(!mwOpen)} className="text-xs font-semibold rounded-md px-2.5 py-1 border" style={{ color: C.staal, borderColor: "#D8E3DD" }}>
                   <Plus size={11} className="inline" /> Toevoegen
                 </button>
               </div>
@@ -3337,7 +3337,7 @@ function PlanOpdrachten({ opdrachten, bonnen, zetOpdracht, factureerOpdracht }) 
               <div className="flex flex-col gap-2 mb-4">
                 {(o.meerwerk || []).length === 0 && <div className="text-sm" style={{ color: C.grijs }}>Geen meerwerk vastgelegd.</div>}
                 {(o.meerwerk || []).map((m) => (
-                  <div key={m.id} className="rounded-lg border px-3 py-2.5" style={{ borderColor: m.akkoord ? "#BFE2CE" : "#EAD9A6", background: m.akkoord ? "#F6FBF8" : "#FBF7EA" }}>
+                  <div key={m.id} className="rounded-lg border px-3 py-2.5" style={{ borderColor: m.akkoord ? "#DEF2E6" : "#EAD9A6", background: m.akkoord ? "#F4F7F2" : "#FBF7EA" }}>
                     <div className="flex flex-wrap items-center gap-2 mb-1">
                       <span className="text-xs font-bold" style={{ fontFamily: MONO, color: C.grijs }}>{m.id}</span>
                       <span className="text-sm font-semibold flex-1" style={{ color: C.inkt, minWidth: "10rem" }}>{m.omschrijving}</span>
@@ -3364,13 +3364,13 @@ function PlanOpdrachten({ opdrachten, bonnen, zetOpdracht, factureerOpdracht }) 
 
               {/* Facturatie op opdrachtniveau */}
               {status === "getekend" && (
-                <div className="pt-3 border-t" style={{ borderColor: "#E6E9EB" }}>
+                <div className="pt-3 border-t" style={{ borderColor: "#D8E3DD" }}>
                   <div className="flex flex-wrap gap-2 items-center">
                     <button onClick={() => factureerOpdracht(o.nr)} className="flex items-center gap-1.5 text-sm font-bold rounded-md px-4 py-2.5 text-white" style={{ background: C.oranjeDiep }}>
                       <Send size={15} /> Conceptfactuur gereedmaken
                     </button>
                     <button onClick={() => pdfDownload(maakVerzamelfactuur(o, eigen), `Verzamelfactuur-${o.nr}.pdf`)}
-                      className="flex items-center gap-1.5 text-sm font-semibold rounded-md px-4 py-2.5 border" style={{ color: C.staal, borderColor: "#CDD3D9" }}>
+                      className="flex items-center gap-1.5 text-sm font-semibold rounded-md px-4 py-2.5 border" style={{ color: C.staal, borderColor: "#D8E3DD" }}>
                       <Receipt size={14} /> Concept bekijken (PDF)
                     </button>
                     <span className="text-xs" style={{ color: C.grijs }}>{eigen.length} bonnen op één factuur</span>
@@ -3378,12 +3378,12 @@ function PlanOpdrachten({ opdrachten, bonnen, zetOpdracht, factureerOpdracht }) 
                 </div>
               )}
               {status === "gefactureerd" && (
-                <div className="pt-3 border-t flex flex-wrap gap-2 items-center" style={{ borderColor: "#E6E9EB" }}>
-                  <div className="rounded-md px-3 py-2 text-sm flex items-center gap-2" style={{ background: "#E8F5EE", color: C.groenDiep }}>
+                <div className="pt-3 border-t flex flex-wrap gap-2 items-center" style={{ borderColor: "#D8E3DD" }}>
+                  <div className="rounded-md px-3 py-2 text-sm flex items-center gap-2" style={{ background: "#DEF2E6", color: C.groenDiep }}>
                     <CheckCircle2 size={15} /> Conceptfactuur gemarkeerd; download de PDF voor verwerking in uw boekhouding.
                   </div>
                   <button onClick={() => pdfDownload(maakVerzamelfactuur(o, eigen), `Verzamelfactuur-${o.nr}.pdf`)}
-                    className="flex items-center gap-1.5 text-sm font-semibold rounded-md px-4 py-2.5 border" style={{ color: C.staal, borderColor: "#CDD3D9" }}>
+                    className="flex items-center gap-1.5 text-sm font-semibold rounded-md px-4 py-2.5 border" style={{ color: C.staal, borderColor: "#D8E3DD" }}>
                     <Receipt size={14} /> Factuur (PDF)
                   </button>
                 </div>
@@ -3445,7 +3445,7 @@ function MaterieelFormulier({ start, opslaan, annuleren }) {
         </div>
         <div>
           <Label>Soort</Label>
-          <select value={w.soort} onChange={(e) => zet("soort", e.target.value)} className="w-full rounded-md border px-3 py-2 text-sm mb-4 bg-white" style={{ borderColor: "#CDD3D9", color: C.inkt }}>
+          <select value={w.soort} onChange={(e) => zet("soort", e.target.value)} className="w-full rounded-md border px-3 py-2 text-sm mb-4 bg-white" style={{ borderColor: "#D8E3DD", color: C.inkt }}>
             {MATERIEEL_SOORTEN.map((x) => <option key={x} value={x}>{x}</option>)}
           </select>
         </div>
@@ -3465,16 +3465,16 @@ function MaterieelFormulier({ start, opslaan, annuleren }) {
           <Label>Draaiuren / onderhoud bij</Label>
           <div className="flex gap-2 mb-4">
             <input value={w.draaiuren} onChange={(e) => zet("draaiuren", Number(e.target.value))} type="number"
-              className="w-full rounded-md border px-3 py-2 text-sm bg-white" style={{ borderColor: "#CDD3D9", color: C.inkt }} />
+              className="w-full rounded-md border px-3 py-2 text-sm bg-white" style={{ borderColor: "#D8E3DD", color: C.inkt }} />
             <input value={w.onderhoudBij} onChange={(e) => zet("onderhoudBij", Number(e.target.value))} type="number"
-              className="w-full rounded-md border px-3 py-2 text-sm bg-white" style={{ borderColor: "#CDD3D9", color: C.inkt }} />
+              className="w-full rounded-md border px-3 py-2 text-sm bg-white" style={{ borderColor: "#D8E3DD", color: C.inkt }} />
           </div>
         </div>
       </div>
 
       <div className="flex flex-wrap gap-2 mb-4">
         <button onClick={() => zet("planbaar", !w.planbaar)} className="rounded-full border px-3 py-1.5 text-xs font-semibold"
-          style={{ borderColor: w.planbaar ? C.staalDonker : "#CDD3D9", background: w.planbaar ? C.staalDonker : "#fff", color: w.planbaar ? "#fff" : C.grijs }}>
+          style={{ borderColor: w.planbaar ? C.staalDonker : "#D8E3DD", background: w.planbaar ? C.staalDonker : "#fff", color: w.planbaar ? "#fff" : C.grijs }}>
           {w.planbaar ? "✓ " : ""}Inzetbaar op het planbord
         </button>
         <span className="text-xs self-center" style={{ color: C.grijs }}>Zet uit voor verhuurunits die niet met een eigen ploeg meegaan.</span>
@@ -3487,24 +3487,24 @@ function MaterieelFormulier({ start, opslaan, annuleren }) {
           const verlopen = k.verlooptOp < VANDAAG_ISO;
           const bijna = !verlopen && dagenTot(VANDAAG_ISO, k.verlooptOp) <= 45;
           return (
-            <div key={i} className="rounded-lg border p-2.5 flex flex-wrap items-center gap-2" style={{ borderColor: verlopen ? "#F0C4BF" : bijna ? "#EAD9A6" : "#DDE1E4" }}>
-              <select value={k.naam} onChange={(e) => zetKeur(i, "naam", e.target.value)} className="rounded-md border px-2 py-1.5 text-xs bg-white" style={{ borderColor: "#CDD3D9", color: C.inkt }}>
+            <div key={i} className="rounded-lg border p-2.5 flex flex-wrap items-center gap-2" style={{ borderColor: verlopen ? "#F0C4BF" : bijna ? "#EAD9A6" : "#D8E3DD" }}>
+              <select value={k.naam} onChange={(e) => zetKeur(i, "naam", e.target.value)} className="rounded-md border px-2 py-1.5 text-xs bg-white" style={{ borderColor: "#D8E3DD", color: C.inkt }}>
                 {KEURING_SOORTEN.map((x) => <option key={x} value={x}>{x}</option>)}
               </select>
               <input value={k.verlooptOp} onChange={(e) => zetKeur(i, "verlooptOp", e.target.value)}
-                className="rounded-md border px-2 py-1.5 text-xs bg-white" style={{ borderColor: "#CDD3D9", color: C.inkt, width: "8rem", fontFamily: MONO }} />
+                className="rounded-md border px-2 py-1.5 text-xs bg-white" style={{ borderColor: "#D8E3DD", color: C.inkt, width: "8rem", fontFamily: MONO }} />
               <span className="text-xs font-semibold" style={{ color: verlopen ? C.rood : bijna ? C.amber : C.groen }}>
                 {verlopen ? `verlopen (${-dagenTot(VANDAAG_ISO, k.verlooptOp)} dgn)` : `nog ${dagenTot(VANDAAG_ISO, k.verlooptOp)} dagen`}
               </span>
               <div className="ml-auto flex gap-1">
-                <button onClick={() => verleng(i, 1)} className="text-xs font-bold rounded px-2 py-1 border" style={{ color: C.groenDiep, borderColor: "#BFE2CE" }}>+1 jaar</button>
+                <button onClick={() => verleng(i, 1)} className="text-xs font-bold rounded px-2 py-1 border" style={{ color: C.groenDiep, borderColor: "#DEF2E6" }}>+1 jaar</button>
                 <button onClick={() => wegKeur(i)} className="text-xs rounded px-2 py-1 border" style={{ color: C.rood, borderColor: "#F0C4BF" }}>×</button>
               </div>
             </div>
           );
         })}
       </div>
-      <button onClick={nieuwKeur} className="flex items-center gap-1.5 text-xs font-semibold rounded-md px-3 py-2 border mb-4" style={{ color: C.staal, borderColor: "#CDD3D9" }}>
+      <button onClick={nieuwKeur} className="flex items-center gap-1.5 text-xs font-semibold rounded-md px-3 py-2 border mb-4" style={{ color: C.staal, borderColor: "#D8E3DD" }}>
         <Plus size={13} /> Keuring toevoegen
       </button>
 
@@ -3512,20 +3512,20 @@ function MaterieelFormulier({ start, opslaan, annuleren }) {
       <div className="flex flex-col gap-2 mb-2">
         {(w.onderhoud || []).length === 0 && <div className="text-xs" style={{ color: C.grijs }}>Geen onderhoud ingepland.</div>}
         {(w.onderhoud || []).map((o, i) => (
-          <div key={i} className="rounded-lg border p-2.5 flex flex-wrap items-center gap-2" style={{ borderColor: "#DDE1E4" }}>
-            <select value={o.reden} onChange={(e) => zetOnderhoud(i, "reden", e.target.value)} className="rounded-md border px-2 py-1.5 text-xs bg-white" style={{ borderColor: "#CDD3D9", color: C.inkt }}>
+          <div key={i} className="rounded-lg border p-2.5 flex flex-wrap items-center gap-2" style={{ borderColor: "#D8E3DD" }}>
+            <select value={o.reden} onChange={(e) => zetOnderhoud(i, "reden", e.target.value)} className="rounded-md border px-2 py-1.5 text-xs bg-white" style={{ borderColor: "#D8E3DD", color: C.inkt }}>
               {ONDERHOUD_REDENEN.map((x) => <option key={x} value={x}>{x}</option>)}
             </select>
             <span className="text-xs" style={{ color: C.grijs }}>van</span>
-            <input value={o.van} onChange={(e) => zetOnderhoud(i, "van", e.target.value)} className="rounded-md border px-2 py-1.5 text-xs bg-white" style={{ borderColor: "#CDD3D9", color: C.inkt, width: "8rem", fontFamily: MONO }} />
+            <input value={o.van} onChange={(e) => zetOnderhoud(i, "van", e.target.value)} className="rounded-md border px-2 py-1.5 text-xs bg-white" style={{ borderColor: "#D8E3DD", color: C.inkt, width: "8rem", fontFamily: MONO }} />
             <span className="text-xs" style={{ color: C.grijs }}>t/m</span>
-            <input value={o.tot} onChange={(e) => zetOnderhoud(i, "tot", e.target.value)} className="rounded-md border px-2 py-1.5 text-xs bg-white" style={{ borderColor: "#CDD3D9", color: C.inkt, width: "8rem", fontFamily: MONO }} />
+            <input value={o.tot} onChange={(e) => zetOnderhoud(i, "tot", e.target.value)} className="rounded-md border px-2 py-1.5 text-xs bg-white" style={{ borderColor: "#D8E3DD", color: C.inkt, width: "8rem", fontFamily: MONO }} />
             <span className="text-xs font-semibold" style={{ color: C.blauw }}>{dagenTussen(o.van, o.tot)} dagen</span>
             <button onClick={() => wegOnderhoud(i)} className="ml-auto text-xs rounded px-2 py-1 border" style={{ color: C.rood, borderColor: "#F0C4BF" }}>×</button>
           </div>
         ))}
       </div>
-      <button onClick={nieuwOnderhoud} className="flex items-center gap-1.5 text-xs font-semibold rounded-md px-3 py-2 border mb-4" style={{ color: C.staal, borderColor: "#CDD3D9" }}>
+      <button onClick={nieuwOnderhoud} className="flex items-center gap-1.5 text-xs font-semibold rounded-md px-3 py-2 border mb-4" style={{ color: C.staal, borderColor: "#D8E3DD" }}>
         <Plus size={13} /> Onderhoudsvenster toevoegen
       </button>
 
@@ -3534,16 +3534,16 @@ function MaterieelFormulier({ start, opslaan, annuleren }) {
           <Label>Storingsmeldingen</Label>
           <div className="flex flex-col gap-2 mb-4">
             {w.meldingen.map((m, i) => (
-              <div key={i} className="rounded-lg border p-2.5" style={{ borderColor: m.open ? "#EAD9A6" : "#DDE1E4" }}>
+              <div key={i} className="rounded-lg border p-2.5" style={{ borderColor: m.open ? "#EAD9A6" : "#D8E3DD" }}>
                 <div className="flex flex-wrap items-center gap-2 mb-1">
                   <span className="text-xs font-bold" style={{ fontFamily: MONO, color: C.grijs }}>{m.datum}</span>
                   <PlanChip kleur={m.open ? "amber" : "groen"}>{m.open ? "Open" : "Afgehandeld"}</PlanChip>
                   <button onClick={() => zetMelding(i, "blokkeert", !m.blokkeert)} className="text-xs font-semibold rounded px-2 py-1 border"
-                    style={{ color: m.blokkeert ? C.rood : C.grijs, borderColor: m.blokkeert ? "#F0C4BF" : "#DDE1E4" }}>
+                    style={{ color: m.blokkeert ? C.rood : C.grijs, borderColor: m.blokkeert ? "#F0C4BF" : "#D8E3DD" }}>
                     {m.blokkeert ? "Blokkeert inzet" : "Blokkeert niet"}
                   </button>
                   <div className="ml-auto flex gap-1">
-                    <button onClick={() => zetMelding(i, "open", !m.open)} className="text-xs font-semibold rounded px-2 py-1 border" style={{ color: C.groenDiep, borderColor: "#BFE2CE" }}>
+                    <button onClick={() => zetMelding(i, "open", !m.open)} className="text-xs font-semibold rounded px-2 py-1 border" style={{ color: C.groenDiep, borderColor: "#DEF2E6" }}>
                       {m.open ? "Afhandelen" : "Heropenen"}
                     </button>
                     <button onClick={() => wegMelding(i)} className="text-xs rounded px-2 py-1 border" style={{ color: C.rood, borderColor: "#F0C4BF" }}>×</button>
@@ -3562,13 +3562,13 @@ function MaterieelFormulier({ start, opslaan, annuleren }) {
 
       <div className="flex flex-wrap gap-2">
         <button onClick={() => opslaan(w)} disabled={!geldig} className="flex items-center gap-1.5 text-sm font-bold rounded-md px-4 py-2.5 text-white"
-          style={{ background: geldig ? C.staalDonker : "#B4BAC1", cursor: geldig ? "pointer" : "not-allowed" }}>
+          style={{ background: geldig ? C.staalDonker : "#A6B5B0", cursor: geldig ? "pointer" : "not-allowed" }}>
           <CheckCircle2 size={15} /> Opslaan
         </button>
         <button onClick={annuleren} className="text-sm font-semibold px-3" style={{ color: C.grijs }}>Annuleren</button>
         {start.naam && (
           <button onClick={() => opslaan({ ...w, actief: !w.actief })} className="ml-auto flex items-center gap-1.5 text-sm font-semibold rounded-md px-4 py-2.5 border"
-            style={{ color: w.actief ? C.rood : C.groenDiep, borderColor: w.actief ? "#F0C4BF" : "#BFE2CE" }}>
+            style={{ color: w.actief ? C.rood : C.groenDiep, borderColor: w.actief ? "#F0C4BF" : "#DEF2E6" }}>
             {w.actief ? <><XCircle size={15} /> Buiten dienst stellen</> : <><RotateCcw size={15} /> Weer in dienst</>}
           </button>
         )}
@@ -3604,7 +3604,7 @@ function PlanMaterieel({ materieel, bezetting, weekStart, zetWeek, zetMaterieel 
         <button onClick={() => setBewerk(LeegMaterieel())} className="flex items-center gap-1.5 text-sm font-bold rounded-md px-4 py-2 text-white" style={{ background: C.oranjeDiep }}>
           <Plus size={15} /> Nieuw materieel
         </button>
-        <button onClick={() => setToonUit(!toonUit)} className="text-xs font-semibold rounded-md px-3 py-2 border bg-white" style={{ color: C.grijs, borderColor: "#DDE1E4" }}>
+        <button onClick={() => setToonUit(!toonUit)} className="text-xs font-semibold rounded-md px-3 py-2 border bg-white" style={{ color: C.grijs, borderColor: "#D8E3DD" }}>
           {toonUit ? "Verberg buiten dienst" : "Toon ook buiten dienst"}
         </button>
         {openMeldingen > 0 && <PlanChip kleur="amber">{openMeldingen} open storingsmelding{openMeldingen > 1 ? "en" : ""}</PlanChip>}
@@ -3626,7 +3626,7 @@ function PlanMaterieel({ materieel, bezetting, weekStart, zetWeek, zetMaterieel 
           const urenPct = Math.min(100, Math.round((w.draaiuren / w.onderhoudBij) * 100));
           const open = (w.meldingen || []).filter((m) => m.open);
           return (
-            <div key={w.id} className="bg-white rounded-lg border p-4" style={{ borderColor: verlopen.length ? "#F0C4BF" : "#DDE1E4", opacity: w.actief ? 1 : 0.6 }}>
+            <div key={w.id} className="bg-white rounded-lg border p-4" style={{ borderColor: verlopen.length ? "#F0C4BF" : "#D8E3DD", opacity: w.actief ? 1 : 0.6 }}>
               <div className="flex flex-wrap items-center gap-2 mb-2">
                 <TagPlaat code={w.id} size="sm" />
                 <div className="flex-1" style={{ minWidth: "10rem" }}>
@@ -3638,7 +3638,7 @@ function PlanMaterieel({ materieel, bezetting, weekStart, zetWeek, zetMaterieel 
                     : oordeel.waarschuwing ? <PlanChip kleur="amber">{oordeel.waarschuwing}</PlanChip>
                       : <PlanChip kleur="groen">Inzetbaar</PlanChip>}
                 {!w.planbaar && <PlanChip kleur="blauw">Verhuur</PlanChip>}
-                <button onClick={() => setBewerk(w)} className="flex items-center gap-1.5 text-xs font-semibold rounded-md px-3 py-1.5 border" style={{ color: C.staal, borderColor: "#CDD3D9" }}>
+                <button onClick={() => setBewerk(w)} className="flex items-center gap-1.5 text-xs font-semibold rounded-md px-3 py-1.5 border" style={{ color: C.staal, borderColor: "#D8E3DD" }}>
                   <PenLine size={13} /> Beheren
                 </button>
               </div>
@@ -3652,8 +3652,8 @@ function PlanMaterieel({ materieel, bezetting, weekStart, zetWeek, zetMaterieel 
                     return (
                       <span key={d.id} title={!oor.kan ? oor.reden : bezet ? bezet.titel : "Vrij"} className="flex-1 text-center text-xs font-semibold rounded py-1"
                         style={{
-                          background: !oor.kan ? "#FBEAE8" : bezet ? C.staalDonker : dicht ? "#F7F8F8" : "#E8F5EE",
-                          color: !oor.kan ? C.rood : bezet ? "#fff" : dicht ? "#C4CACF" : C.groenDiep,
+                          background: !oor.kan ? "#FBEAE8" : bezet ? C.staalDonker : dicht ? "#F4F7F2" : "#DEF2E6",
+                          color: !oor.kan ? C.rood : bezet ? "#fff" : dicht ? "#A6B5B0" : C.groenDiep,
                         }}>
                         {DAGNAMEN[dagIndex(d.id)]}
                       </span>
@@ -3676,7 +3676,7 @@ function PlanMaterieel({ materieel, bezetting, weekStart, zetWeek, zetMaterieel 
 
               <div className="flex flex-wrap items-center gap-2 mt-2">
                 <span className="text-xs" style={{ color: C.grijs }}>Draaiuren {w.draaiuren.toLocaleString("nl-NL")} / {w.onderhoudBij.toLocaleString("nl-NL")}</span>
-                <span className="rounded-full overflow-hidden inline-block" style={{ width: "90px", height: "6px", background: "#E6E9EB" }}>
+                <span className="rounded-full overflow-hidden inline-block" style={{ width: "90px", height: "6px", background: "#D8E3DD" }}>
                   <span className="block h-full rounded-full" style={{ width: `${urenPct}%`, background: urenPct >= 100 ? C.rood : urenPct > 85 ? C.amber : C.groen }} />
                 </span>
                 {w.planbaar
@@ -3762,7 +3762,7 @@ function MedewerkerFormulier({ start, opslaan, annuleren }) {
           const aan = p.bevoegd.includes(b);
           return (
             <button key={b} onClick={() => wisselBevoegd(b)} className="rounded-full border px-3 py-1.5 text-xs font-semibold"
-              style={{ borderColor: aan ? C.staalDonker : "#CDD3D9", background: aan ? C.staalDonker : "#fff", color: aan ? "#fff" : C.grijs }}>
+              style={{ borderColor: aan ? C.staalDonker : "#D8E3DD", background: aan ? C.staalDonker : "#fff", color: aan ? "#fff" : C.grijs }}>
               {aan && "✓ "}{ROLNAAM[b]}
             </button>
           );
@@ -3775,25 +3775,25 @@ function MedewerkerFormulier({ start, opslaan, annuleren }) {
           const verlopen = c.verlooptOp < VANDAAG_ISO;
           const bijna = !verlopen && dagenTot(VANDAAG_ISO, c.verlooptOp) <= 45;
           return (
-            <div key={i} className="rounded-lg border p-2.5 flex flex-wrap items-center gap-2" style={{ borderColor: verlopen ? "#F0C4BF" : bijna ? "#EAD9A6" : "#DDE1E4" }}>
-              <select value={c.naam} onChange={(e) => zetCert(i, "naam", e.target.value)} className="rounded-md border px-2 py-1.5 text-xs bg-white" style={{ borderColor: "#CDD3D9", color: C.inkt }}>
+            <div key={i} className="rounded-lg border p-2.5 flex flex-wrap items-center gap-2" style={{ borderColor: verlopen ? "#F0C4BF" : bijna ? "#EAD9A6" : "#D8E3DD" }}>
+              <select value={c.naam} onChange={(e) => zetCert(i, "naam", e.target.value)} className="rounded-md border px-2 py-1.5 text-xs bg-white" style={{ borderColor: "#D8E3DD", color: C.inkt }}>
                 {CERT_SOORTEN.map((x) => <option key={x} value={x}>{x}</option>)}
               </select>
               <input value={c.verlooptOp} onChange={(e) => zetCert(i, "verlooptOp", e.target.value)}
-                className="rounded-md border px-2 py-1.5 text-xs bg-white" style={{ borderColor: "#CDD3D9", color: C.inkt, width: "8rem", fontFamily: MONO }} />
+                className="rounded-md border px-2 py-1.5 text-xs bg-white" style={{ borderColor: "#D8E3DD", color: C.inkt, width: "8rem", fontFamily: MONO }} />
               <span className="text-xs font-semibold" style={{ color: verlopen ? C.rood : bijna ? C.amber : C.groen }}>
                 {verlopen ? `verlopen (${-dagenTot(VANDAAG_ISO, c.verlooptOp)} dgn geleden)` : `nog ${dagenTot(VANDAAG_ISO, c.verlooptOp)} dagen`}
               </span>
               <div className="ml-auto flex gap-1">
-                <button onClick={() => verlengCert(i, 1)} className="text-xs font-bold rounded px-2 py-1 border" style={{ color: C.groenDiep, borderColor: "#BFE2CE" }}>+1 jaar</button>
-                <button onClick={() => verlengCert(i, 3)} className="text-xs font-bold rounded px-2 py-1 border" style={{ color: C.groenDiep, borderColor: "#BFE2CE" }}>+3 jaar</button>
+                <button onClick={() => verlengCert(i, 1)} className="text-xs font-bold rounded px-2 py-1 border" style={{ color: C.groenDiep, borderColor: "#DEF2E6" }}>+1 jaar</button>
+                <button onClick={() => verlengCert(i, 3)} className="text-xs font-bold rounded px-2 py-1 border" style={{ color: C.groenDiep, borderColor: "#DEF2E6" }}>+3 jaar</button>
                 <button onClick={() => wegCert(i)} className="text-xs rounded px-2 py-1 border" style={{ color: C.rood, borderColor: "#F0C4BF" }}>×</button>
               </div>
             </div>
           );
         })}
       </div>
-      <button onClick={nieuwCert} className="flex items-center gap-1.5 text-xs font-semibold rounded-md px-3 py-2 border mb-4" style={{ color: C.staal, borderColor: "#CDD3D9" }}>
+      <button onClick={nieuwCert} className="flex items-center gap-1.5 text-xs font-semibold rounded-md px-3 py-2 border mb-4" style={{ color: C.staal, borderColor: "#D8E3DD" }}>
         <Plus size={13} /> Certificaat toevoegen
       </button>
 
@@ -3801,20 +3801,20 @@ function MedewerkerFormulier({ start, opslaan, annuleren }) {
       <div className="flex flex-col gap-2 mb-2">
         {(p.afwezigheden || []).length === 0 && <div className="text-xs" style={{ color: C.grijs }}>Geen afwezigheid vastgelegd.</div>}
         {(p.afwezigheden || []).map((a, i) => (
-          <div key={i} className="rounded-lg border p-2.5 flex flex-wrap items-center gap-2" style={{ borderColor: "#DDE1E4" }}>
-            <select value={a.reden} onChange={(e) => zetAfwezig(i, "reden", e.target.value)} className="rounded-md border px-2 py-1.5 text-xs bg-white" style={{ borderColor: "#CDD3D9", color: C.inkt }}>
+          <div key={i} className="rounded-lg border p-2.5 flex flex-wrap items-center gap-2" style={{ borderColor: "#D8E3DD" }}>
+            <select value={a.reden} onChange={(e) => zetAfwezig(i, "reden", e.target.value)} className="rounded-md border px-2 py-1.5 text-xs bg-white" style={{ borderColor: "#D8E3DD", color: C.inkt }}>
               {AFWEZIG_REDENEN.map((x) => <option key={x} value={x}>{x}</option>)}
             </select>
             <span className="text-xs" style={{ color: C.grijs }}>van</span>
-            <input value={a.van} onChange={(e) => zetAfwezig(i, "van", e.target.value)} className="rounded-md border px-2 py-1.5 text-xs bg-white" style={{ borderColor: "#CDD3D9", color: C.inkt, width: "8rem", fontFamily: MONO }} />
+            <input value={a.van} onChange={(e) => zetAfwezig(i, "van", e.target.value)} className="rounded-md border px-2 py-1.5 text-xs bg-white" style={{ borderColor: "#D8E3DD", color: C.inkt, width: "8rem", fontFamily: MONO }} />
             <span className="text-xs" style={{ color: C.grijs }}>t/m</span>
-            <input value={a.tot} onChange={(e) => zetAfwezig(i, "tot", e.target.value)} className="rounded-md border px-2 py-1.5 text-xs bg-white" style={{ borderColor: "#CDD3D9", color: C.inkt, width: "8rem", fontFamily: MONO }} />
+            <input value={a.tot} onChange={(e) => zetAfwezig(i, "tot", e.target.value)} className="rounded-md border px-2 py-1.5 text-xs bg-white" style={{ borderColor: "#D8E3DD", color: C.inkt, width: "8rem", fontFamily: MONO }} />
             <span className="text-xs font-semibold" style={{ color: C.blauw }}>{dagenTussen(a.van, a.tot)} dagen</span>
             <button onClick={() => wegAfwezig(i)} className="ml-auto text-xs rounded px-2 py-1 border" style={{ color: C.rood, borderColor: "#F0C4BF" }}>×</button>
           </div>
         ))}
       </div>
-      <button onClick={nieuwAfwezig} className="flex items-center gap-1.5 text-xs font-semibold rounded-md px-3 py-2 border mb-4" style={{ color: C.staal, borderColor: "#CDD3D9" }}>
+      <button onClick={nieuwAfwezig} className="flex items-center gap-1.5 text-xs font-semibold rounded-md px-3 py-2 border mb-4" style={{ color: C.staal, borderColor: "#D8E3DD" }}>
         <Plus size={13} /> Periode toevoegen
       </button>
 
@@ -3824,14 +3824,14 @@ function MedewerkerFormulier({ start, opslaan, annuleren }) {
 
       <div className="flex flex-wrap gap-2">
         <button onClick={() => opslaan(p)} disabled={!geldig} className="flex items-center gap-1.5 text-sm font-bold rounded-md px-4 py-2.5 text-white"
-          style={{ background: geldig ? C.staalDonker : "#B4BAC1", cursor: geldig ? "pointer" : "not-allowed" }}>
+          style={{ background: geldig ? C.staalDonker : "#A6B5B0", cursor: geldig ? "pointer" : "not-allowed" }}>
           <CheckCircle2 size={15} /> Opslaan
         </button>
         <button onClick={annuleren} className="text-sm font-semibold px-3" style={{ color: C.grijs }}>Annuleren</button>
         {start.naam && (
           <button onClick={() => { zet("actief", !p.actief); opslaan({ ...p, actief: !p.actief }); }}
             className="ml-auto flex items-center gap-1.5 text-sm font-semibold rounded-md px-4 py-2.5 border"
-            style={{ color: p.actief ? C.rood : C.groenDiep, borderColor: p.actief ? "#F0C4BF" : "#BFE2CE" }}>
+            style={{ color: p.actief ? C.rood : C.groenDiep, borderColor: p.actief ? "#F0C4BF" : "#DEF2E6" }}>
             {p.actief ? <><XCircle size={15} /> Uit dienst melden</> : <><RotateCcw size={15} /> Weer in dienst</>}
           </button>
         )}
@@ -3871,7 +3871,7 @@ function PlanMensen({ medewerkers, bezetting, weekStart, zetWeek, zetMedewerker 
         <button onClick={() => setBewerk(LegeMedewerker())} className="flex items-center gap-1.5 text-sm font-bold rounded-md px-4 py-2 text-white" style={{ background: C.oranjeDiep }}>
           <Plus size={15} /> Nieuwe medewerker
         </button>
-        <button onClick={() => setToonUitDienst(!toonUitDienst)} className="text-xs font-semibold rounded-md px-3 py-2 border bg-white" style={{ color: C.grijs, borderColor: "#DDE1E4" }}>
+        <button onClick={() => setToonUitDienst(!toonUitDienst)} className="text-xs font-semibold rounded-md px-3 py-2 border bg-white" style={{ color: C.grijs, borderColor: "#D8E3DD" }}>
           {toonUitDienst ? "Verberg uit dienst" : "Toon ook uit dienst"}
         </button>
       </div>
@@ -3891,7 +3891,7 @@ function PlanMensen({ medewerkers, bezetting, weekStart, zetWeek, zetMedewerker 
           const { verlopen, bijna } = certOp(p, VANDAAG_ISO);
           const wegDezeWeek = dagen.filter((d) => afwezigOp(p, d.id));
           return (
-            <div key={p.id} className="bg-white rounded-lg border p-4" style={{ borderColor: verlopen.length ? "#F0C4BF" : "#DDE1E4", opacity: p.actief ? 1 : 0.6 }}>
+            <div key={p.id} className="bg-white rounded-lg border p-4" style={{ borderColor: verlopen.length ? "#F0C4BF" : "#D8E3DD", opacity: p.actief ? 1 : 0.6 }}>
               <div className="flex flex-wrap items-center gap-2 mb-2">
                 <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white" style={{ background: C.staal }}>
                   {p.naam.split(" ").map((x) => x[0]).join("").slice(0, 2)}
@@ -3905,7 +3905,7 @@ function PlanMensen({ medewerkers, bezetting, weekStart, zetWeek, zetMedewerker 
                     : bijna.length ? <PlanChip kleur="amber">Certificaat verloopt</PlanChip>
                       : <PlanChip kleur="groen">Inzetbaar</PlanChip>}
                 <PlanChip kleur={ingepland >= 4 ? "amber" : "grijs"}>{ingepland} van {dagen.length} dagen</PlanChip>
-                <button onClick={() => setBewerk(p)} className="flex items-center gap-1.5 text-xs font-semibold rounded-md px-3 py-1.5 border" style={{ color: C.staal, borderColor: "#CDD3D9" }}>
+                <button onClick={() => setBewerk(p)} className="flex items-center gap-1.5 text-xs font-semibold rounded-md px-3 py-1.5 border" style={{ color: C.staal, borderColor: "#D8E3DD" }}>
                   <PenLine size={13} /> Beheren
                 </button>
               </div>
@@ -3918,8 +3918,8 @@ function PlanMensen({ medewerkers, bezetting, weekStart, zetWeek, zetMedewerker 
                   return (
                     <span key={d.id} title={weg || (bezig ? "Ingepland" : "Beschikbaar")} className="flex-1 text-center text-xs font-semibold rounded py-1"
                       style={{
-                        background: weg ? "#EAF1F6" : bezig ? C.staalDonker : dicht ? "#F7F8F8" : "#E8F5EE",
-                        color: weg ? C.blauw : bezig ? "#fff" : dicht ? "#C4CACF" : C.groenDiep,
+                        background: weg ? "#EAF1F6" : bezig ? C.staalDonker : dicht ? "#F4F7F2" : "#DEF2E6",
+                        color: weg ? C.blauw : bezig ? "#fff" : dicht ? "#A6B5B0" : C.groenDiep,
                       }}>
                       {DAGNAMEN[dagIndex(d.id)]}
                     </span>
@@ -3953,11 +3953,11 @@ function PlanMensen({ medewerkers, bezetting, weekStart, zetWeek, zetMedewerker 
       </div>
 
       <SectieTitel>Inzetbaarheid per rol</SectieTitel>
-      <div className="bg-white rounded-lg border p-4" style={{ borderColor: "#DDE1E4" }}>
+      <div className="bg-white rounded-lg border p-4" style={{ borderColor: "#D8E3DD" }}>
         {dekking.map((d) => {
           const dun = d.mensen.length <= 2;
           return (
-            <div key={d.code} className="flex flex-wrap items-center gap-2 py-2 border-b last:border-0" style={{ borderColor: "#EEF0F2" }}>
+            <div key={d.code} className="flex flex-wrap items-center gap-2 py-2 border-b last:border-0" style={{ borderColor: "#F4F7F2" }}>
               <span className="text-sm font-semibold" style={{ color: C.inkt, minWidth: "9rem" }}>{ROLNAAM[d.code]}</span>
               <span className="text-sm font-bold" style={{ color: dun ? C.amber : C.groen, fontFamily: MONO, minWidth: "2rem" }}>{d.mensen.length}</span>
               <div className="flex flex-wrap gap-1.5 flex-1">
@@ -3988,7 +3988,7 @@ function PlanFacturatie({ bonnen, factureer }) {
       </div>
       <div className="flex flex-col gap-3">
         {relevant.map((b) => (
-          <div key={b.nr} className="bg-white rounded-lg border p-4" style={{ borderColor: b.status === "uitvoering" ? "#EAD9A6" : "#DDE1E4" }}>
+          <div key={b.nr} className="bg-white rounded-lg border p-4" style={{ borderColor: b.status === "uitvoering" ? "#EAD9A6" : "#D8E3DD" }}>
             <div className="flex flex-wrap items-center gap-2 mb-2">
               <TagPlaat code={b.asset} size="sm" />
               <span className="text-xs font-bold tracking-wider" style={{ fontFamily: MONO, color: C.grijs }}>{b.nr}</span>
@@ -4010,15 +4010,15 @@ function PlanFacturatie({ bonnen, factureer }) {
               </div>
             ) : b.status === "gefactureerd" ? (
               <div className="flex flex-wrap items-center gap-2">
-                <div className="rounded-md px-3 py-2 text-sm flex items-center gap-2" style={{ background: "#E8F5EE", color: C.groenDiep }}>
+                <div className="rounded-md px-3 py-2 text-sm flex items-center gap-2" style={{ background: "#DEF2E6", color: C.groenDiep }}>
                   <CheckCircle2 size={15} /> Conceptfactuur staat in SnelStart ter controle.
                 </div>
                 <button onClick={() => pdfDownload(maakFactuur(b), `Factuur-F-2026-${b.nr.slice(-4)}.pdf`)}
-                  className="flex items-center gap-1.5 text-sm font-semibold rounded-md px-3 py-2 border" style={{ color: C.staal, borderColor: "#CDD3D9" }}>
+                  className="flex items-center gap-1.5 text-sm font-semibold rounded-md px-3 py-2 border" style={{ color: C.staal, borderColor: "#D8E3DD" }}>
                   <Receipt size={14} /> Factuur (PDF)
                 </button>
                 <button onClick={() => downloadOpleverrapport(b)}
-                  className="flex items-center gap-1.5 text-sm font-semibold rounded-md px-3 py-2 border" style={{ color: C.staal, borderColor: "#CDD3D9" }}>
+                  className="flex items-center gap-1.5 text-sm font-semibold rounded-md px-3 py-2 border" style={{ color: C.staal, borderColor: "#D8E3DD" }}>
                   <FileText size={14} /> Rapport (PDF)
                 </button>
               </div>
@@ -4028,11 +4028,11 @@ function PlanFacturatie({ bonnen, factureer }) {
                   <Send size={15} /> Naar SnelStart
                 </button>
                 <button onClick={() => pdfDownload(maakFactuur(b), `Conceptfactuur-${b.nr}.pdf`)}
-                  className="flex items-center gap-1.5 text-sm font-semibold rounded-md px-4 py-2.5 border" style={{ color: C.staal, borderColor: "#CDD3D9" }}>
+                  className="flex items-center gap-1.5 text-sm font-semibold rounded-md px-4 py-2.5 border" style={{ color: C.staal, borderColor: "#D8E3DD" }}>
                   <Receipt size={14} /> Conceptfactuur bekijken (PDF)
                 </button>
                 <button onClick={() => downloadOpleverrapport(b)}
-                  className="flex items-center gap-1.5 text-sm font-semibold rounded-md px-4 py-2.5 border" style={{ color: C.staal, borderColor: "#CDD3D9" }}>
+                  className="flex items-center gap-1.5 text-sm font-semibold rounded-md px-4 py-2.5 border" style={{ color: C.staal, borderColor: "#D8E3DD" }}>
                   <FileText size={14} /> Rapport (PDF)
                 </button>
               </div>
@@ -4058,7 +4058,7 @@ function Handtekening({ opGetekend, gezet }) {
     const c = ref.current;
     if (!c) return;
     const ctx = c.getContext("2d");
-    ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#1B2129";
+    ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#10312D";
   }, []);
 
   const punt = (e) => {
@@ -4092,17 +4092,17 @@ function Handtekening({ opGetekend, gezet }) {
 
   return (
     <div>
-      <div className="rounded-lg border-2 bg-white relative overflow-hidden" style={{ borderColor: gezet ? C.groen : "#CDD3D9" }}>
+      <div className="rounded-lg border-2 bg-white relative overflow-hidden" style={{ borderColor: gezet ? C.groen : "#D8E3DD" }}>
         <canvas ref={ref} width={640} height={220} onPointerDown={start} onPointerMove={beweeg} onPointerUp={stop} onPointerLeave={stop}
           className="w-full block" style={{ height: "150px", touchAction: "none", cursor: gezet ? "default" : "crosshair" }} />
-        {leeg && <div className="absolute inset-0 flex items-center justify-center pointer-events-none"><span className="text-sm" style={{ color: "#B4BAC1" }}>Laat de klant hier tekenen</span></div>}
-        <div className="absolute left-4 right-4" style={{ bottom: "26px", borderTop: "1px dashed #CDD3D9" }} />
+        {leeg && <div className="absolute inset-0 flex items-center justify-center pointer-events-none"><span className="text-sm" style={{ color: "#A6B5B0" }}>Laat de klant hier tekenen</span></div>}
+        <div className="absolute left-4 right-4" style={{ bottom: "26px", borderTop: "1px dashed #D8E3DD" }} />
       </div>
       <div className="flex gap-2 mt-2">
         <button onClick={wis} disabled={gezet} className="flex items-center gap-1.5 text-xs font-semibold rounded-md px-3 py-2 border"
-          style={{ color: C.grijs, borderColor: "#CDD3D9", opacity: gezet ? 0.4 : 1 }}><RotateCcw size={13} /> Wissen</button>
+          style={{ color: C.grijs, borderColor: "#D8E3DD", opacity: gezet ? 0.4 : 1 }}><RotateCcw size={13} /> Wissen</button>
         <button onClick={() => opGetekend(strokes.current.map((s) => s.slice()))} disabled={leeg || gezet} className="flex-1 text-sm font-bold rounded-md px-3 py-2 text-white"
-          style={{ background: leeg || gezet ? "#B4BAC1" : C.groenDiep }}>{gezet ? "Getekend ✓" : "Handtekening vastleggen"}</button>
+          style={{ background: leeg || gezet ? "#A6B5B0" : C.groenDiep }}>{gezet ? "Getekend ✓" : "Handtekening vastleggen"}</button>
       </div>
     </div>
   );
@@ -4176,7 +4176,7 @@ function WerkbonApp({ bonnen, opdrachten, startBon, tekenBon, tekenWeekstaat, ro
               <div className="text-xs font-semibold uppercase tracking-wide mb-3" style={{ color: C.grijs }}>Uw bonnen · {teDoen.length}</div>
               {teDoen.map((b) => (
                 <button key={b.nr} onClick={() => { setBonNr(b.nr); setScherm("werkplan"); }} className="w-full text-left rounded-xl border-2 bg-white p-4 mb-3"
-                  style={{ borderColor: b.status === "uitvoering" ? C.oranje : "#DDE1E4" }}>
+                  style={{ borderColor: b.status === "uitvoering" ? C.oranje : "#D8E3DD" }}>
                   <div className="flex items-center gap-2 mb-1.5">
                     <TagPlaat code={b.asset} size="sm" />
                     <span className="text-xs font-bold tracking-wider" style={{ fontFamily: MONO, color: C.grijs }}>{b.nr}</span>
@@ -4192,7 +4192,7 @@ function WerkbonApp({ bonnen, opdrachten, startBon, tekenBon, tekenWeekstaat, ro
                 </button>
               ))}
               {teDoen.length === 0 && (
-                <div className="rounded-xl border-2 border-dashed p-6 text-center text-sm" style={{ borderColor: "#DDE1E4", color: C.grijs }}>
+                <div className="rounded-xl border-2 border-dashed p-6 text-center text-sm" style={{ borderColor: "#D8E3DD", color: C.grijs }}>
                   Geen open bonnen. Laat planning er een inplannen.
                 </div>
               )}
@@ -4222,7 +4222,7 @@ function WerkbonApp({ bonnen, opdrachten, startBon, tekenBon, tekenWeekstaat, ro
                 </>
               )}
               {teDoen.length === 0 && openWeekstaten.length === 0 && (
-                <div className="rounded-xl border bg-white p-5 text-center text-sm" style={{ borderColor: "#DDE1E4", color: C.grijs }}>
+                <div className="rounded-xl border bg-white p-5 text-center text-sm" style={{ borderColor: "#D8E3DD", color: C.grijs }}>
                   <CheckCircle2 size={22} className="mx-auto mb-2" style={{ color: C.groen }} />Geen openstaande werkbonnen. Nieuwe opdrachten verschijnen hier zodra planning ze inplant.
                 </div>
               )}
@@ -4235,18 +4235,18 @@ function WerkbonApp({ bonnen, opdrachten, startBon, tekenBon, tekenWeekstaat, ro
             <Balk terug={reset} titel={bon.titel} sub={`${bon.nr} · ${bon.klant}`} />
             <div className="p-4">
               {!gescand ? (
-                <div className="rounded-xl border-2 border-dashed p-6 text-center mb-4" style={{ borderColor: "#CDD3D9" }}>
+                <div className="rounded-xl border-2 border-dashed p-6 text-center mb-4" style={{ borderColor: "#D8E3DD" }}>
                   <QrCode size={44} className="mx-auto mb-3" style={{ color: C.staal }} />
                   <div className="text-base font-bold mb-1" style={{ color: C.inkt, fontFamily: DISPLAY }}>Scan de tag op de installatie</div>
                   <p className="text-sm mb-4" style={{ color: C.grijs }}>Zo weten wij zeker dat u bij de juiste installatie staat.</p>
                   <GroteKnop icoon={QrCode} onClick={() => setGescand(true)}>QR-code scannen</GroteKnop>
                 </div>
               ) : (
-                <div className="rounded-lg px-3.5 py-3 mb-4 flex items-center gap-2.5" style={{ background: "#E8F5EE", color: C.groenDiep }}>
+                <div className="rounded-lg px-3.5 py-3 mb-4 flex items-center gap-2.5" style={{ background: "#DEF2E6", color: C.groenDiep }}>
                   <CheckCircle2 size={18} /><div className="text-sm font-semibold">{bon.asset} bevestigd · {bon.locatie}</div>
                 </div>
               )}
-              <div className="rounded-xl bg-white border p-4 mb-3" style={{ borderColor: "#DDE1E4" }}>
+              <div className="rounded-xl bg-white border p-4 mb-3" style={{ borderColor: "#D8E3DD" }}>
                 <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide mb-2.5" style={{ color: C.grijs }}><MapPin size={13} /> Opdracht</div>
                 <div className="flex flex-col gap-1.5 text-sm" style={{ color: C.inkt }}>
                   <div><span style={{ color: C.grijs }}>Product: </span><b>{bon.product}</b></div>
@@ -4255,11 +4255,11 @@ function WerkbonApp({ bonnen, opdrachten, startBon, tekenBon, tekenWeekstaat, ro
                   <div><span style={{ color: C.grijs }}>Materieel: </span>{bon.wagen}</div>
                 </div>
               </div>
-              <div className="rounded-xl bg-white border p-4 mb-3" style={{ borderColor: "#DDE1E4" }}>
+              <div className="rounded-xl bg-white border p-4 mb-3" style={{ borderColor: "#D8E3DD" }}>
                 <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide mb-2.5" style={{ color: C.grijs }}><Users size={13} /> Ploeg · {bon.crew.length} man</div>
                 {bon.crew.map((c) => <div key={c} className="flex items-center gap-2 text-sm mb-1" style={{ color: C.inkt }}><HardHat size={14} style={{ color: C.grijs }} /> {c}</div>)}
               </div>
-              <div className="rounded-xl bg-white border p-4 mb-4" style={{ borderColor: "#DDE1E4" }}>
+              <div className="rounded-xl bg-white border p-4 mb-4" style={{ borderColor: "#D8E3DD" }}>
                 <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide mb-2.5" style={{ color: C.grijs }}><Truck size={13} /> Mee te nemen</div>
                 {bon.middelen.map((m) => <div key={m} className="flex items-start gap-2 text-sm mb-1" style={{ color: C.inkt }}><CheckCircle2 size={14} className="mt-0.5 shrink-0" style={{ color: C.groen }} /> {m}</div>)}
               </div>
@@ -4349,13 +4349,13 @@ function AppLmra({ bon, terug, verder, stop }) {
           Loop dit samen door vóór u begint. Eén keer nee op een verplicht punt betekent: niet starten.
         </div>
         {items.map((i) => (
-          <div key={i.id} className="rounded-xl bg-white border p-3.5 mb-2.5" style={{ borderColor: antw[i.id] === "nee" && i.blok ? C.rood : "#DDE1E4" }}>
+          <div key={i.id} className="rounded-xl bg-white border p-3.5 mb-2.5" style={{ borderColor: antw[i.id] === "nee" && i.blok ? C.rood : "#D8E3DD" }}>
             <div className="text-sm font-semibold mb-2.5" style={{ color: C.inkt }}>{i.vraag} {i.blok && <span style={{ color: C.oranje }}>*</span>}</div>
             <div className="flex gap-2">
               {[["ja", "Ja", C.groenDiep], ["nee", "Nee", C.rood]].map(([v, l, k]) => {
                 const aan = antw[i.id] === v;
                 return <button key={v} onClick={() => setAntw((o) => ({ ...o, [i.id]: v }))} className="flex-1 rounded-lg border-2 text-sm font-bold"
-                  style={{ minHeight: "48px", borderColor: aan ? k : "#CDD3D9", background: aan ? k : "#fff", color: aan ? "#fff" : C.grijs }}>{l}</button>;
+                  style={{ minHeight: "48px", borderColor: aan ? k : "#D8E3DD", background: aan ? k : "#fff", color: aan ? "#fff" : C.grijs }}>{l}</button>;
               })}
             </div>
           </div>
@@ -4395,7 +4395,7 @@ function AppWerk({ bon, staat, seconden, zetSeconden, notitie, zetNotitie, terug
           </button>
         </div>
 
-        <div className="rounded-xl bg-white border p-4 mb-3" style={{ borderColor: staat.fotosVoor > 0 ? "#DDE1E4" : C.oranje }}>
+        <div className="rounded-xl bg-white border p-4 mb-3" style={{ borderColor: staat.fotosVoor > 0 ? "#D8E3DD" : C.oranje }}>
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide mb-2.5" style={{ color: C.grijs }}>
             <Camera size={13} /> Foto's vóór {staat.fotosVoor === 0 && <span style={{ color: C.oranje }}>· verplicht</span>}
           </div>
@@ -4407,22 +4407,22 @@ function AppWerk({ bon, staat, seconden, zetSeconden, notitie, zetNotitie, terug
           <FotoKnop onFoto={(b) => staat.voegFotoToe("voor", b)} />
         </div>
 
-        <div className="rounded-xl bg-white border p-4 mb-3" style={{ borderColor: "#DDE1E4" }}>
+        <div className="rounded-xl bg-white border p-4 mb-3" style={{ borderColor: "#D8E3DD" }}>
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide mb-2.5" style={{ color: C.grijs }}><Package size={13} /> Verbruikt materiaal</div>
           {MATERIAAL_OPTIES.map((m) => (
             <div key={m.naam} className="flex items-center gap-2 py-1.5">
               <span className="flex-1 text-sm" style={{ color: C.inkt }}>{m.naam}</span>
-              <button onClick={() => wijzigMat(m.naam, -1)} className="rounded-lg border flex items-center justify-center" style={{ width: "40px", height: "40px", borderColor: "#CDD3D9", color: C.grijs }}><Minus size={16} /></button>
+              <button onClick={() => wijzigMat(m.naam, -1)} className="rounded-lg border flex items-center justify-center" style={{ width: "40px", height: "40px", borderColor: "#D8E3DD", color: C.grijs }}><Minus size={16} /></button>
               <span className="text-sm font-bold text-center" style={{ width: "28px", color: C.inkt, fontFamily: MONO }}>{staat.materialen[m.naam] || 0}</span>
-              <button onClick={() => wijzigMat(m.naam, 1)} className="rounded-lg border flex items-center justify-center" style={{ width: "40px", height: "40px", borderColor: "#CDD3D9", color: C.staal }}><Plus size={16} /></button>
+              <button onClick={() => wijzigMat(m.naam, 1)} className="rounded-lg border flex items-center justify-center" style={{ width: "40px", height: "40px", borderColor: "#D8E3DD", color: C.staal }}><Plus size={16} /></button>
             </div>
           ))}
         </div>
 
-        <div className="rounded-xl bg-white border p-4 mb-4" style={{ borderColor: "#DDE1E4" }}>
+        <div className="rounded-xl bg-white border p-4 mb-4" style={{ borderColor: "#D8E3DD" }}>
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: C.grijs }}><MessageSquare size={13} /> Opmerkingen voor de klant</div>
           <textarea value={notitie} onChange={(e) => zetNotitie(e.target.value)} rows={3} placeholder="Bijv. meer sediment dan verwacht…"
-            className="w-full rounded-lg border px-3 py-2.5 text-sm" style={{ borderColor: "#CDD3D9", color: C.inkt }} />
+            className="w-full rounded-lg border px-3 py-2.5 text-sm" style={{ borderColor: "#D8E3DD", color: C.inkt }} />
         </div>
 
         <GroteKnop icoon={ChevronRight} kleur="oranje" uit={staat.fotosVoor === 0} onClick={verder}>Klaar met werk — afronden</GroteKnop>
@@ -4437,7 +4437,7 @@ function AppAfronden({ bon, staat, terug, verder, meerdaags }) {
     <div>
       <Balk terug={terug} titel="Oplevering" sub="Foto's na en controle" />
       <div className="p-4">
-        <div className="rounded-xl bg-white border p-4 mb-3" style={{ borderColor: staat.fotosNa > 0 ? "#DDE1E4" : C.oranje }}>
+        <div className="rounded-xl bg-white border p-4 mb-3" style={{ borderColor: staat.fotosNa > 0 ? "#D8E3DD" : C.oranje }}>
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide mb-2.5" style={{ color: C.grijs }}>
             <Camera size={13} /> Foto's ná {staat.fotosNa === 0 && <span style={{ color: C.oranje }}>· verplicht</span>}
           </div>
@@ -4449,7 +4449,7 @@ function AppAfronden({ bon, staat, terug, verder, meerdaags }) {
           <FotoKnop onFoto={(b) => staat.voegFotoToe("na", b)} />
         </div>
 
-        <div className="rounded-xl bg-white border p-4 mb-4" style={{ borderColor: "#DDE1E4" }}>
+        <div className="rounded-xl bg-white border p-4 mb-4" style={{ borderColor: "#D8E3DD" }}>
           <div className="text-xs font-semibold uppercase tracking-wide mb-2.5" style={{ color: C.grijs }}>Samenvatting</div>
           <div className="flex flex-col gap-2 text-sm">
             <div className="flex justify-between"><span style={{ color: C.grijs }}>Gewerkte tijd</span><b style={{ color: C.inkt, fontFamily: MONO }}>{tijdFormat(staat.seconden)}</b></div>
@@ -4460,11 +4460,11 @@ function AppAfronden({ bon, staat, terug, verder, meerdaags }) {
               <div key={k} className="flex justify-between"><span style={{ color: C.grijs }}>{k}</span><b style={{ color: C.inkt }}>{v}</b></div>
             ))}
           </div>
-          {staat.notitie && <div className="mt-3 pt-3 border-t text-sm" style={{ borderColor: "#E6E9EB", color: C.inkt }}><span style={{ color: C.grijs }}>Opmerking: </span>{staat.notitie}</div>}
+          {staat.notitie && <div className="mt-3 pt-3 border-t text-sm" style={{ borderColor: "#D8E3DD", color: C.inkt }}><span style={{ color: C.grijs }}>Opmerking: </span>{staat.notitie}</div>}
         </div>
 
         {meerdaags && (
-          <div className="rounded-lg px-3.5 py-3 mb-3 text-sm" style={{ background: "#EAF1F6", color: "#2C536E" }}>
+          <div className="rounded-lg px-3.5 py-3 mb-3 text-sm" style={{ background: "#EAF1F6", color: "#10312D" }}>
             Meerdaagse opdracht: u rondt alleen deze dag af. De klant tekent aan het eind van de week één weekstaat.
           </div>
         )}
@@ -4485,11 +4485,11 @@ function AppTekenen({ bon, terug, verder }) {
     <div>
       <Balk terug={terug} titel="Handtekening klant" sub="Opleverrapport akkoord" />
       <div className="p-4">
-        <div className="rounded-lg px-3.5 py-3 mb-4 text-sm" style={{ background: "#EAF1F6", color: "#2C536E" }}>
+        <div className="rounded-lg px-3.5 py-3 mb-4 text-sm" style={{ background: "#EAF1F6", color: "#10312D" }}>
           Laat de klant het werk bekijken en hier tekenen. Daarmee is de oplevering rond en gaat het rapport direct naar het klantportaal.
         </div>
         <div className="text-xs font-semibold uppercase tracking-wide mb-1.5" style={{ color: C.grijs }}>Naam goedkeurder</div>
-        <input value={naam} onChange={(e) => setNaam(e.target.value)} className="w-full rounded-lg border px-3 py-2.5 text-sm mb-4" style={{ borderColor: "#CDD3D9", color: C.inkt }} />
+        <input value={naam} onChange={(e) => setNaam(e.target.value)} className="w-full rounded-lg border px-3 py-2.5 text-sm mb-4" style={{ borderColor: "#D8E3DD", color: C.inkt }} />
         <div className="text-xs font-semibold uppercase tracking-wide mb-1.5" style={{ color: C.grijs }}>Handtekening</div>
         <Handtekening opGetekend={(s) => setStrokes(s || [])} gezet={gezet} />
         <div className="mt-5">
@@ -4508,7 +4508,7 @@ function AppDagKlaar({ bon, opdracht, staat, opnieuw }) {
         <CheckCircle2 size={20} /><div className="text-base font-bold" style={{ fontFamily: DISPLAY }}>Dag afgerond</div>
       </div>
       <div className="p-4">
-        <div className="rounded-xl bg-white border p-4 mb-3" style={{ borderColor: "#DDE1E4" }}>
+        <div className="rounded-xl bg-white border p-4 mb-3" style={{ borderColor: "#D8E3DD" }}>
           <div className="flex items-center gap-2 mb-2">
             <TagPlaat code={bon.asset} size="sm" />
             <span className="text-xs font-bold tracking-wider" style={{ fontFamily: MONO, color: C.grijs }}>{bon.nr}</span>
@@ -4525,7 +4525,7 @@ function AppDagKlaar({ bon, opdracht, staat, opnieuw }) {
         </div>
 
         {opdracht && (
-          <div className="rounded-xl bg-white border p-4 mb-4" style={{ borderColor: "#DDE1E4" }}>
+          <div className="rounded-xl bg-white border p-4 mb-4" style={{ borderColor: "#D8E3DD" }}>
             <div className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: C.grijs }}>Opdracht {opdracht.nr}</div>
             <div className="text-sm mb-1" style={{ color: C.inkt }}>{labelDatum(opdracht.van)} t/m {labelDatum(opdracht.tot)}</div>
             <div className="text-xs" style={{ color: C.grijs }}>De weekstaat verschijnt op het startscherm zodra u klaar bent voor ondertekening.</div>
@@ -4553,16 +4553,16 @@ function AppWeekstaat({ weekstaat, terug, verder }) {
     <div>
       <Balk terug={terug} titel={`Weekstaat week ${weeknummer(weekStart)}`} sub={`${opdracht.nr} · ${opdracht.klant}`} />
       <div className="p-4">
-        <div className="rounded-lg px-3.5 py-3 mb-4 text-sm" style={{ background: "#EAF1F6", color: "#2C536E" }}>
+        <div className="rounded-lg px-3.5 py-3 mb-4 text-sm" style={{ background: "#EAF1F6", color: "#10312D" }}>
           Loop de week door met de opdrachtgever en laat één keer tekenen. Alle dagen hieronder worden daarmee opgeleverd.
         </div>
 
-        <div className="rounded-xl bg-white border overflow-hidden mb-3" style={{ borderColor: "#DDE1E4" }}>
+        <div className="rounded-xl bg-white border overflow-hidden mb-3" style={{ borderColor: "#D8E3DD" }}>
           <div className="px-3 py-2 flex text-xs font-semibold uppercase tracking-wide" style={{ background: C.beton, color: C.grijs }}>
             <span className="flex-1">Dag</span><span style={{ width: "3rem" }}>Man</span><span style={{ width: "3.5rem", textAlign: "right" }}>Manuren</span>
           </div>
           {bonnen.map((b) => (
-            <div key={b.nr} className="px-3 py-2.5 border-t" style={{ borderColor: "#EEF0F2" }}>
+            <div key={b.nr} className="px-3 py-2.5 border-t" style={{ borderColor: "#F4F7F2" }}>
               <div className="flex items-center">
                 <span className="flex-1 text-sm font-semibold" style={{ color: C.inkt }}>{b.dag}</span>
                 <span className="text-sm" style={{ width: "3rem", color: C.grijs, fontFamily: MONO }}>{b.man}</span>
@@ -4581,7 +4581,7 @@ function AppWeekstaat({ weekstaat, terug, verder }) {
         </div>
 
         {Object.keys(matTotaal).length > 0 && (
-          <div className="rounded-xl bg-white border p-3.5 mb-3" style={{ borderColor: "#DDE1E4" }}>
+          <div className="rounded-xl bg-white border p-3.5 mb-3" style={{ borderColor: "#D8E3DD" }}>
             <div className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: C.grijs }}>Verbruikt materiaal</div>
             {Object.entries(matTotaal).map(([k, v]) => (
               <div key={k} className="flex justify-between text-sm" style={{ color: C.inkt }}>
@@ -4601,7 +4601,7 @@ function AppWeekstaat({ weekstaat, terug, verder }) {
         )}
 
         <div className="text-xs font-semibold uppercase tracking-wide mb-1.5" style={{ color: C.grijs }}>Naam opdrachtgever</div>
-        <input value={naam} onChange={(e) => setNaam(e.target.value)} className="w-full rounded-lg border px-3 py-2.5 text-sm mb-4" style={{ borderColor: "#CDD3D9", color: C.inkt }} />
+        <input value={naam} onChange={(e) => setNaam(e.target.value)} className="w-full rounded-lg border px-3 py-2.5 text-sm mb-4" style={{ borderColor: "#D8E3DD", color: C.inkt }} />
 
         <div className="text-xs font-semibold uppercase tracking-wide mb-1.5" style={{ color: C.grijs }}>Handtekening</div>
         <Handtekening opGetekend={(x) => setStrokes(x || [])} gezet={gezet} />
@@ -4626,13 +4626,13 @@ function AppWeekKlaar({ weekstaat, opnieuw }) {
         <CheckCircle2 size={20} /><div className="text-base font-bold" style={{ fontFamily: DISPLAY }}>Weekstaat getekend</div>
       </div>
       <div className="p-4">
-        <div className="rounded-xl bg-white border p-4 mb-3" style={{ borderColor: "#DDE1E4" }}>
+        <div className="rounded-xl bg-white border p-4 mb-3" style={{ borderColor: "#D8E3DD" }}>
           <div className="text-base font-bold mb-0.5" style={{ color: C.inkt, fontFamily: DISPLAY }}>{opdracht.titel}</div>
           <div className="text-sm" style={{ color: C.grijs }}>
             Week {weeknummer(weekStart)} · {bonnen.length} dagen · {nlGetal(totMu, 1)} manuren
           </div>
         </div>
-        <div className="rounded-xl bg-white border p-4 mb-4" style={{ borderColor: "#DDE1E4" }}>
+        <div className="rounded-xl bg-white border p-4 mb-4" style={{ borderColor: "#D8E3DD" }}>
           <div className="text-xs font-semibold uppercase tracking-wide mb-3" style={{ color: C.grijs }}>Wat er automatisch gebeurt</div>
           {["Weekstaat als PDF in het klantportaal", `${bonnen.length} werkbonnen op status getekend`, "Uren klaar voor de verzamelfactuur"].map((t) => (
             <div key={t} className="flex items-start gap-2.5 mb-2">
@@ -4658,12 +4658,12 @@ function AppKlaar({ bon, staat, syncStatus, opnieuw }) {
         <CheckCircle2 size={20} /><div className="text-base font-bold" style={{ fontFamily: DISPLAY }}>Werkbon afgesloten</div>
       </div>
       <div className="p-4">
-        <div className="rounded-xl bg-white border p-4 mb-3" style={{ borderColor: "#DDE1E4" }}>
+        <div className="rounded-xl bg-white border p-4 mb-3" style={{ borderColor: "#D8E3DD" }}>
           <div className="flex items-center gap-2 mb-2"><TagPlaat code={bon.asset} size="sm" /><span className="text-xs font-bold tracking-wider" style={{ fontFamily: MONO, color: C.grijs }}>{bon.nr}</span></div>
           <div className="text-base font-bold mb-0.5" style={{ color: C.inkt, fontFamily: DISPLAY }}>{bon.titel}</div>
           <div className="text-sm" style={{ color: C.grijs }}>{tijdFormat(staat.seconden)} · {bon.crew.length} man · {staat.fotosVoor + staat.fotosNa} foto's</div>
         </div>
-        <div className="rounded-xl bg-white border p-4 mb-3" style={{ borderColor: "#DDE1E4" }}>
+        <div className="rounded-xl bg-white border p-4 mb-3" style={{ borderColor: "#D8E3DD" }}>
           <div className="text-xs font-semibold uppercase tracking-wide mb-3" style={{ color: C.grijs }}>Wat er automatisch gebeurt</div>
           {[{ t: "Opleverrapport als PDF gegenereerd", k: true, i: FileText },
           { t: `Zichtbaar in klantportaal bij ${bon.asset}`, k: true, i: ShieldCheck },
@@ -4681,7 +4681,7 @@ function AppKlaar({ bon, staat, syncStatus, opnieuw }) {
             <div className="flex-1"><b>Niet opgeslagen.</b> De server was niet bereikbaar; controleer de verbinding en rond de werkbon opnieuw af.</div>
           </div>
         ) : (
-          <div className="rounded-lg px-3.5 py-3 text-sm mb-3 flex items-center gap-2.5" style={{ background: "#E8F5EE", color: C.groenDiep }}>
+          <div className="rounded-lg px-3.5 py-3 text-sm mb-3 flex items-center gap-2.5" style={{ background: "#DEF2E6", color: C.groenDiep }}>
             <Cloud size={16} /> Opgeslagen — planning ziet de bon direct en kan factureren.
           </div>
         )}
@@ -4777,7 +4777,7 @@ function PortAanvragen({ aanvragen, nieuweAanvraag }) {
         {aanvragen.map((a) => {
           const [label, kleur] = AANVRAAG_STATUS[a.status] || [a.status, C.grijs];
           return (
-            <div key={a.nr} className="bg-white border rounded-xl px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-1.5" style={{ borderColor: "#E5E9E9" }}>
+            <div key={a.nr} className="bg-white border rounded-xl px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-1.5" style={{ borderColor: "#D8E3DD" }}>
               <span className="text-xs font-bold tracking-wider" style={{ fontFamily: MONO, color: a.type === "spoed" ? C.rood : C.staal }}>{a.nr}</span>
               <div className="flex-1" style={{ minWidth: "12rem" }}>
                 <div className="text-sm font-semibold" style={{ color: C.inkt }}>{a.titel}</div>
@@ -4807,7 +4807,7 @@ function PortDashboard({ klant, aanvragen = [], bonnen, openAsset, openBon, naar
       </div>
 
       {score.pct < 100 && (
-        <button onClick={naarPaspoort} className="w-full text-left mt-4 rounded-xl border p-4 flex items-center gap-4 bg-white" style={{ borderColor: score.pct >= 80 ? "#CBE6D6" : "#F2E0AD" }}>
+        <button onClick={naarPaspoort} className="w-full text-left mt-4 rounded-xl border p-4 flex items-center gap-4 bg-white" style={{ borderColor: score.pct >= 80 ? "#DEF2E6" : "#F2E0AD" }}>
           <ShieldCheck size={22} style={{ color: score.pct >= 80 ? C.groen : C.amber, flexShrink: 0 }} />
           <div className="flex-1"><div className="text-sm font-bold" style={{ color: C.inkt }}>Fabriekspaspoort {score.pct}% compleet</div>
             <div className="text-xs" style={{ color: C.grijs }}>Nog aanvullen: {score.ontbreekt.slice(0, 4).join(", ")}{score.ontbreekt.length > 4 ? "…" : ""}. Een compleet paspoort betekent snellere inzet bij spoed.</div></div>
@@ -4819,7 +4819,7 @@ function PortDashboard({ klant, aanvragen = [], bonnen, openAsset, openBon, naar
         <>
           <SectieTitel>Nu op uw terrein</SectieTitel>
           {lopend.map((b) => (
-            <div key={b.nr} className="bg-white border rounded-lg p-4 mb-2" style={{ borderColor: "#DDE1E4" }}>
+            <div key={b.nr} className="bg-white border rounded-lg p-4 mb-2" style={{ borderColor: "#D8E3DD" }}>
               <div className="flex flex-wrap items-center gap-3 mb-3">
                 <span className="relative flex h-2.5 w-2.5">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-60" style={{ background: C.oranje }} />
@@ -4842,7 +4842,7 @@ function PortDashboard({ klant, aanvragen = [], bonnen, openAsset, openBon, naar
       <SectieTitel>Recente werkbonnen</SectieTitel>
       <div className="flex flex-col gap-2">
         {bonnen.slice(0, 5).map((b) => (
-          <button key={b.nr} onClick={() => openBon(b.nr)} className="text-left bg-white border rounded-lg px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-1.5" style={{ borderColor: "#DDE1E4" }}>
+          <button key={b.nr} onClick={() => openBon(b.nr)} className="text-left bg-white border rounded-lg px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-1.5" style={{ borderColor: "#D8E3DD" }}>
             <span className="text-xs font-bold tracking-wider" style={{ fontFamily: MONO, color: C.staal }}>{b.nr}</span>
             <span className="text-sm font-medium flex-1" style={{ color: C.inkt, minWidth: "10rem" }}>{b.titel}</span>
             <span className="text-xs" style={{ color: C.grijs }}>{b.dag}</span>
@@ -4878,7 +4878,7 @@ function PortOpdrachten({ opdrachten, bonnen, openBon }) {
           const label = { gepland: "Gepland", lopend: "In uitvoering", getekend: "Opgeleverd", gefactureerd: "Gefactureerd" }[st];
           const kleur = { gepland: C.blauw, lopend: C.oranje, getekend: C.groen, gefactureerd: C.grijs }[st];
           return (
-            <div key={o.nr} className="bg-white border rounded-lg p-4" style={{ borderColor: "#DDE1E4" }}>
+            <div key={o.nr} className="bg-white border rounded-lg p-4" style={{ borderColor: "#D8E3DD" }}>
               <div className="flex flex-wrap items-center gap-2 mb-1">
                 <TagPlaat code={o.asset} size="sm" />
                 <span className="text-xs font-bold tracking-wider" style={{ fontFamily: MONO, color: C.grijs }}>{o.nr}</span>
@@ -4905,8 +4905,8 @@ function PortOpdrachten({ opdrachten, bonnen, openBon }) {
                 {eigen.map((b) => (
                   <button key={b.nr} onClick={() => openBon(b.nr)} className="rounded-md border px-2.5 py-1.5 text-xs font-semibold"
                     style={{
-                      borderColor: "#DDE1E4",
-                      background: ["getekend", "gefactureerd"].includes(b.status) ? "#E8F5EE" : b.status === "afgerond" ? "#FBF7EA" : "#fff",
+                      borderColor: "#D8E3DD",
+                      background: ["getekend", "gefactureerd"].includes(b.status) ? "#DEF2E6" : b.status === "afgerond" ? "#FBF7EA" : "#fff",
                       color: ["getekend", "gefactureerd"].includes(b.status) ? C.groenDiep : b.status === "afgerond" ? "#6E5309" : C.grijs,
                     }}>
                     {b.dag}
@@ -4917,13 +4917,13 @@ function PortOpdrachten({ opdrachten, bonnen, openBon }) {
               {(o.weekstaten || []).length > 0 && (
                 <div className="flex flex-col gap-1.5 mb-3">
                   {o.weekstaten.map((w) => (
-                    <div key={w.weekStart} className="flex flex-wrap items-center gap-2 rounded-md px-3 py-2" style={{ background: "#E8F5EE" }}>
+                    <div key={w.weekStart} className="flex flex-wrap items-center gap-2 rounded-md px-3 py-2" style={{ background: "#DEF2E6" }}>
                       <CheckCircle2 size={14} style={{ color: C.groen }} />
                       <span className="text-xs font-semibold flex-1" style={{ color: C.groenDiep, minWidth: "9rem" }}>
                         Weekstaat week {weeknummer(w.weekStart)} — getekend door {w.getekendDoor}
                       </span>
                       <button onClick={() => pdfDownload(maakWeekstaat(o, bonnenInWeek(bonnen, o.nr, w.weekStart), w.weekStart, w), `Weekstaat-${o.nr}-wk${weeknummer(w.weekStart)}.pdf`)}
-                        className="flex items-center gap-1.5 text-xs font-bold rounded-md px-2.5 py-1.5 border" style={{ color: C.groenDiep, borderColor: "#BFE2CE" }}>
+                        className="flex items-center gap-1.5 text-xs font-bold rounded-md px-2.5 py-1.5 border" style={{ color: C.groenDiep, borderColor: "#DEF2E6" }}>
                         <Download size={12} /> PDF
                       </button>
                     </div>
@@ -4967,7 +4967,7 @@ function PortInstallaties({ installaties, openAsset }) {
           const Rij = klik ? "button" : "div";
           return (
             <Rij key={a.id} onClick={klik ? openAsset : undefined} className="text-left bg-white border rounded-lg px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-2"
-              style={{ borderColor: klik ? "#B4BAC1" : "#DDE1E4", cursor: klik ? "pointer" : "default" }}>
+              style={{ borderColor: klik ? "#A6B5B0" : "#D8E3DD", cursor: klik ? "pointer" : "default" }}>
               <TagPlaat code={a.id} size="sm" />
               <div className="flex-1" style={{ minWidth: "12rem" }}>
                 <div className="text-sm font-semibold" style={{ color: C.inkt }}>{a.naam}</div>
@@ -4980,7 +4980,7 @@ function PortInstallaties({ installaties, openAsset }) {
               <span className="inline-flex items-center gap-1.5 text-xs font-semibold" style={{ color: kleur }}>
                 <span className="w-2 h-2 rounded-full" style={{ background: kleur }} /> {label}
               </span>
-              <ChevronRight size={16} style={{ color: klik ? C.oranje : "#D5D9DD" }} />
+              <ChevronRight size={16} style={{ color: klik ? C.oranje : "#D8E3DD" }} />
             </Rij>
           );
         })}
@@ -5011,7 +5011,7 @@ function PortAsset({ bonnen, terug, openBon }) {
         </div>
       </div>
 
-      <div className="flex gap-1 overflow-x-auto border-b mb-5" style={{ borderColor: "#DDE1E4" }}>
+      <div className="flex gap-1 overflow-x-auto border-b mb-5" style={{ borderColor: "#D8E3DD" }}>
         {[["overzicht", "Overzicht"], ["historie", "Historie"], ["adviezen", "Adviezen"]].map(([id, l]) => (
           <button key={id} onClick={() => setTab(id)} className="px-4 py-2 text-sm font-semibold whitespace-nowrap border-b-2"
             style={{ borderColor: tab === id ? C.oranje : "transparent", color: tab === id ? C.inkt : C.grijs, marginBottom: "-1px" }}>{l}</button>
@@ -5020,7 +5020,7 @@ function PortAsset({ bonnen, terug, openBon }) {
 
       {tab === "overzicht" && (
         <div className="grid md:grid-cols-2 gap-4">
-          <div className="bg-white border rounded-lg p-4" style={{ borderColor: "#DDE1E4" }}>
+          <div className="bg-white border rounded-lg p-4" style={{ borderColor: "#D8E3DD" }}>
             <div className="text-xs font-semibold uppercase tracking-wide mb-3" style={{ color: C.grijs }}>Status</div>
             <div className="flex flex-col gap-2.5 text-sm" style={{ color: C.inkt }}>
               <div className="flex justify-between"><span style={{ color: C.grijs }}>Laatste reiniging</span><span className="font-medium">30 jun 2026</span></div>
@@ -5030,20 +5030,20 @@ function PortAsset({ bonnen, terug, openBon }) {
             </div>
             <div className="mt-4 flex flex-col gap-2">
               {tkBonnen.map((b) => (
-                <button key={b.nr} onClick={() => openBon(b.nr)} className="text-left rounded-md px-3 py-2 border flex items-center gap-2" style={{ borderColor: "#DDE1E4" }}>
+                <button key={b.nr} onClick={() => openBon(b.nr)} className="text-left rounded-md px-3 py-2 border flex items-center gap-2" style={{ borderColor: "#D8E3DD" }}>
                   <span className="text-xs font-bold" style={{ fontFamily: MONO, color: C.staal }}>{b.nr}</span>
                   <Chip status={b.status} />
                 </button>
               ))}
             </div>
           </div>
-          <div className="bg-white border rounded-lg p-4" style={{ borderColor: "#DDE1E4" }}>
+          <div className="bg-white border rounded-lg p-4" style={{ borderColor: "#D8E3DD" }}>
             <div className="text-xs font-semibold uppercase tracking-wide mb-3" style={{ color: C.grijs }}>Vervuilingstrend — zuiguren per beurt</div>
             <div className="flex items-end gap-3 px-1">
               {TK101_TREND.map((b) => (
                 <div key={b.p} className="flex-1 flex flex-col items-center gap-1">
                   <span className="text-xs font-bold" style={{ color: C.inkt, fontFamily: MONO }}>{b.v}</span>
-                  <div className="w-full rounded-t" style={{ height: `${b.v * 6}px`, background: b.v === maxV ? C.oranje : "#AEB6BE" }} />
+                  <div className="w-full rounded-t" style={{ height: `${b.v * 6}px`, background: b.v === maxV ? C.oranje : "#A6B5B0" }} />
                   <span className="text-xs" style={{ color: C.grijs }}>{b.p}</span>
                 </div>
               ))}
@@ -5055,13 +5055,13 @@ function PortAsset({ bonnen, terug, openBon }) {
 
       {tab === "historie" && (
         <div className="relative pl-6">
-          <div className="absolute top-1 bottom-1 w-px" style={{ background: "#D5D9DD", left: "0.5rem" }} />
+          <div className="absolute top-1 bottom-1 w-px" style={{ background: "#D8E3DD", left: "0.5rem" }} />
           <div className="flex flex-col gap-4">
             {TK101_HISTORIE.map((h, i) => {
               const k = h.t === "storing" ? C.rood : h.t === "inspectie" ? C.blauw : C.groen;
               const I = h.t === "storing" ? AlertTriangle : h.t === "inspectie" ? ClipboardCheck : Droplets;
               return (
-                <div key={i} className="relative bg-white border rounded-lg px-4 py-3" style={{ borderColor: "#DDE1E4" }}>
+                <div key={i} className="relative bg-white border rounded-lg px-4 py-3" style={{ borderColor: "#D8E3DD" }}>
                   <span className="absolute top-4 w-3.5 h-3.5 rounded-full border-2 border-white" style={{ background: k, left: "-1.18rem" }} />
                   <div className="flex items-center gap-2 text-xs font-bold mb-0.5" style={{ color: k }}>
                     <I size={13} /> {h.t.toUpperCase()} · <span style={{ fontFamily: MONO, color: C.grijs }}>{h.d}</span>
@@ -5077,12 +5077,12 @@ function PortAsset({ bonnen, terug, openBon }) {
       {tab === "adviezen" && (
         <div className="flex flex-col gap-3">
           {ADVIEZEN.map((adv) => (
-            <div key={adv.titel} className="bg-white border rounded-lg p-4 border-l-4" style={{ borderColor: "#DDE1E4", borderLeftColor: C.oranje }}>
+            <div key={adv.titel} className="bg-white border rounded-lg p-4 border-l-4" style={{ borderColor: "#D8E3DD", borderLeftColor: C.oranje }}>
               <div className="flex flex-wrap items-center gap-2 mb-1">
                 <span className="text-sm font-bold" style={{ color: C.inkt }}>{adv.titel}</span>
                 <span className="text-xs font-semibold rounded-full px-2 py-0.5" style={{ background: "#FFF0E6", color: C.oranjeDiep }}>{adv.tag}</span>
               </div>
-              <p className="text-sm leading-relaxed" style={{ color: "#3D4650" }}>{adv.tekst}</p>
+              <p className="text-sm leading-relaxed" style={{ color: "#10312D" }}>{adv.tekst}</p>
             </div>
           ))}
         </div>
@@ -5097,7 +5097,7 @@ function PortWerkbonnen({ bonnen, openBon }) {
       <SectieTitel>Werkbonnen</SectieTitel>
       <div className="flex flex-col gap-2">
         {bonnen.map((b) => (
-          <button key={b.nr} onClick={() => openBon(b.nr)} className="text-left bg-white border rounded-lg px-4 py-3" style={{ borderColor: "#DDE1E4" }}>
+          <button key={b.nr} onClick={() => openBon(b.nr)} className="text-left bg-white border rounded-lg px-4 py-3" style={{ borderColor: "#D8E3DD" }}>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
               <span className="text-xs font-bold tracking-wider" style={{ fontFamily: MONO, color: C.staal }}>{b.nr}</span>
               <TagPlaat code={b.asset} size="sm" />
@@ -5123,7 +5123,7 @@ function PortBonModal({ bon, sluit }) {
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-6" style={{ background: "rgba(23,29,36,0.6)" }} onClick={sluit}>
       <div className="bg-white w-full overflow-y-auto rounded-t-2xl sm:rounded-xl" style={{ maxWidth: "36rem", maxHeight: "92vh" }} onClick={(e) => e.stopPropagation()}>
-        <div className="sticky top-0 bg-white border-b px-5 py-4 flex items-center gap-3" style={{ borderColor: "#DDE1E4" }}>
+        <div className="sticky top-0 bg-white border-b px-5 py-4 flex items-center gap-3" style={{ borderColor: "#D8E3DD" }}>
           <span className="text-sm font-bold tracking-wider" style={{ fontFamily: MONO, color: C.staal }}>{bon.nr}</span>
           <Chip status={bon.status} />
           <button onClick={sluit} className="ml-auto p-1 rounded"><X size={18} style={{ color: C.grijs }} /></button>
@@ -5136,15 +5136,15 @@ function PortBonModal({ bon, sluit }) {
           <div className="text-xs mb-4" style={{ color: C.grijs }}>{bon.dag} · {bon.crew.length} man · {bon.wagen}</div>
 
           <div className="grid grid-cols-2 gap-2 text-sm mb-4">
-            <div className="rounded-lg border p-3" style={{ borderColor: "#DDE1E4" }}>
+            <div className="rounded-lg border p-3" style={{ borderColor: "#D8E3DD" }}>
               <div className="text-xs font-semibold uppercase tracking-wide mb-1" style={{ color: C.grijs }}>Veiligheid</div>
               <div className="flex flex-col gap-1 text-xs" style={{ color: C.inkt }}>
-                <span className="flex items-center gap-1.5"><CheckCircle2 size={13} style={{ color: gepland ? "#CDD3D9" : C.groen }} /> LMRA {gepland ? "volgt" : "afgerond"}</span>
+                <span className="flex items-center gap-1.5"><CheckCircle2 size={13} style={{ color: gepland ? "#D8E3DD" : C.groen }} /> LMRA {gepland ? "volgt" : "afgerond"}</span>
                 {bon.besloten && <span className="flex items-center gap-1.5"><CheckCircle2 size={13} style={{ color: C.groen }} /> Mangatwacht</span>}
                 {bon.zichtlijnNee && <span className="flex items-center gap-1.5"><CheckCircle2 size={13} style={{ color: C.groen }} /> Noodstopman</span>}
               </div>
             </div>
-            <div className="rounded-lg border p-3" style={{ borderColor: "#DDE1E4" }}>
+            <div className="rounded-lg border p-3" style={{ borderColor: "#D8E3DD" }}>
               <div className="text-xs font-semibold uppercase tracking-wide mb-1" style={{ color: C.grijs }}>Registratie</div>
               <div className="flex flex-col gap-1 text-xs" style={{ color: C.inkt }}>
                 <span>Uren: <b>{bon.seconden > 0 ? urenUit(bon.seconden) : "—"}</b></span>
@@ -5159,14 +5159,14 @@ function PortBonModal({ bon, sluit }) {
           <div className="text-xs font-semibold uppercase tracking-wide mb-2" style={{ color: C.grijs }}>Foto's</div>
           <div className="grid grid-cols-2 gap-2 mb-4">
             {gepland ? (
-              <div className="col-span-2 rounded-lg border-2 border-dashed flex items-center justify-center text-xs gap-2" style={{ height: "80px", borderColor: "#CDD3D9", color: C.grijs }}>
+              <div className="col-span-2 rounded-lg border-2 border-dashed flex items-center justify-center text-xs gap-2" style={{ height: "80px", borderColor: "#D8E3DD", color: C.grijs }}>
                 <Camera size={15} /> Foto's worden tijdens de uitvoering vastgelegd
               </div>
             ) : (
               <>
                 {(bon.fotoVoorUrls?.length ? bon.fotoVoorUrls : [null]).map((u, i) => <FotoTegel key={`v${i}`} label={`Vóór${bon.fotoVoorUrls?.length > 1 ? ` ${i + 1}` : ""}`} hoog="110px" src={u} />)}
                 {lopend ? (
-                  <div className="rounded-lg border-2 border-dashed flex flex-col items-center justify-center text-xs gap-1" style={{ height: "110px", borderColor: "#CDD3D9", color: C.grijs }}>
+                  <div className="rounded-lg border-2 border-dashed flex flex-col items-center justify-center text-xs gap-1" style={{ height: "110px", borderColor: "#D8E3DD", color: C.grijs }}>
                     <Camera size={16} /> 'Na' volgt bij oplevering
                   </div>
                 ) : (bon.fotoNaUrls?.length ? bon.fotoNaUrls : [null]).map((u, i) => <FotoTegel key={`n${i}`} label={`Na${bon.fotoNaUrls?.length > 1 ? ` ${i + 1}` : ""}`} na hoog="110px" src={u} />)}
@@ -5182,7 +5182,7 @@ function PortBonModal({ bon, sluit }) {
               </button>
               {bon.status === "gefactureerd" && (
                 <button onClick={() => pdfDownload(maakFactuur(bon), `Factuur-F-2026-${bon.nr.slice(-4)}.pdf`)}
-                  className="flex-1 flex items-center justify-center gap-2 text-sm font-semibold rounded-md px-3 py-2.5 border" style={{ color: C.staal, borderColor: "#CDD3D9" }}>
+                  className="flex-1 flex items-center justify-center gap-2 text-sm font-semibold rounded-md px-3 py-2.5 border" style={{ color: C.staal, borderColor: "#D8E3DD" }}>
                   <Receipt size={15} /> Factuur (PDF)
                 </button>
               )}
@@ -5207,7 +5207,7 @@ function PortPaspoort({ klant, opslaan }) {
       <SectieTitel>Certificeringen Industrie Service</SectieTitel>
       <div className="grid sm:grid-cols-2 gap-2">
         {CERTIFICATEN.map((c) => (
-          <div key={c.naam} className="bg-white border rounded-lg px-4 py-3 flex items-center gap-3" style={{ borderColor: "#DDE1E4" }}>
+          <div key={c.naam} className="bg-white border rounded-lg px-4 py-3 flex items-center gap-3" style={{ borderColor: "#D8E3DD" }}>
             <BadgeCheck size={18} style={{ color: C.groen }} />
             <div className="flex-1"><div className="text-sm font-medium" style={{ color: C.inkt }}>{c.naam}</div><div className="text-xs" style={{ color: C.grijs }}>{c.geldig}</div></div>
           </div>
@@ -5222,10 +5222,10 @@ function PortFacturen({ bonnen }) {
   return (
     <div>
       <SectieTitel>Facturen</SectieTitel>
-      {facturabel.length === 0 && <div className="rounded-lg border-2 border-dashed p-6 text-center text-sm" style={{ borderColor: "#DDE1E4", color: C.grijs }}>Nog geen facturen. Zodra planning een getekende bon verstuurt, verschijnt hij hier.</div>}
+      {facturabel.length === 0 && <div className="rounded-lg border-2 border-dashed p-6 text-center text-sm" style={{ borderColor: "#D8E3DD", color: C.grijs }}>Nog geen facturen. Zodra planning een getekende bon verstuurt, verschijnt hij hier.</div>}
       <div className="flex flex-col gap-2">
         {facturabel.map((b) => (
-          <div key={b.nr} className="bg-white border rounded-lg px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-1.5" style={{ borderColor: "#DDE1E4" }}>
+          <div key={b.nr} className="bg-white border rounded-lg px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-1.5" style={{ borderColor: "#D8E3DD" }}>
             <span className="text-xs font-bold tracking-wider" style={{ fontFamily: MONO, color: C.staal }}>F-{b.nr.slice(-4)}</span>
             <div className="flex-1" style={{ minWidth: "11rem" }}>
               <div className="text-sm font-medium" style={{ color: C.inkt }}>{b.titel}</div>
@@ -5233,7 +5233,7 @@ function PortFacturen({ bonnen }) {
             </div>
             <span className="text-sm font-bold" style={{ color: C.inkt, fontFamily: MONO }}>€ {bonBedrag(b).toLocaleString("nl-NL")}</span>
             <button onClick={() => pdfDownload(maakFactuur(b), `Factuur-F-2026-${b.nr.slice(-4)}.pdf`)}
-              className="flex items-center gap-1.5 text-xs font-semibold rounded-md px-3 py-1.5 border" style={{ color: C.staal, borderColor: "#CDD3D9" }}>
+              className="flex items-center gap-1.5 text-xs font-semibold rounded-md px-3 py-1.5 border" style={{ color: C.staal, borderColor: "#D8E3DD" }}>
               <Download size={13} /> PDF
             </button>
           </div>
@@ -5262,8 +5262,8 @@ function SyncBadge({ status, aanwezig, wachtend }) {
     opslaan: { k: C.amber, t: "Opslaan…" },
     verbinding: { k: C.amber, t: "Verbinding herstellen…" },
     fout: { k: C.rood, t: "Niet opgeslagen" },
-    laden: { k: "#5A6572", t: "Verbinden…" },
-  }[status] || { k: "#5A6572", t: status };
+    laden: { k: "#425F56", t: "Verbinden…" },
+  }[status] || { k: "#425F56", t: status };
   return (
     <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider" style={{ color: s.k }} title="Status van de verbinding met de server">
       <span className="relative flex w-2 h-2">
@@ -5285,15 +5285,15 @@ function tijdGeleden(iso) {
 
 function ActiviteitFeed({ items, max = 12 }) {
   return (
-    <div className="bg-white rounded-lg border p-4" style={{ borderColor: "#DDE1E4" }}>
+    <div className="bg-white rounded-lg border p-4" style={{ borderColor: "#D8E3DD" }}>
       <div className="flex items-center gap-2 mb-3">
         <Radio size={14} style={{ color: C.groen }} />
         <div className="text-xs font-semibold uppercase tracking-wide" style={{ color: C.grijs }}>Live activiteit — alle rollen</div>
       </div>
       {(!items || items.length === 0) && <div className="text-sm" style={{ color: C.grijs }}>Nog geen activiteit. Wat klant, planning en ploeg doen verschijnt hier direct.</div>}
       {(items || []).slice(0, max).map((a) => (
-        <div key={a.id} className="flex items-start gap-2.5 py-1.5 border-t first:border-t-0" style={{ borderColor: "#EEF0F2" }}>
-          <span className="text-xs font-bold rounded px-1.5 py-0.5 shrink-0 mt-0.5" style={{ background: "#EEF0F2", color: C.staal, minWidth: "4.5rem", textAlign: "center" }}>{ROLNAMEN_DEMO[a.rol] || "Systeem"}</span>
+        <div key={a.id} className="flex items-start gap-2.5 py-1.5 border-t first:border-t-0" style={{ borderColor: "#F4F7F2" }}>
+          <span className="text-xs font-bold rounded px-1.5 py-0.5 shrink-0 mt-0.5" style={{ background: "#F4F7F2", color: C.staal, minWidth: "4.5rem", textAlign: "center" }}>{ROLNAMEN_DEMO[a.rol] || "Systeem"}</span>
           <span className="text-sm flex-1" style={{ color: C.inkt }}>{a.tekst}</span>
           <span className="text-xs shrink-0" style={{ color: C.grijs }}>{tijdGeleden(a.tijd)}</span>
         </div>
@@ -5312,12 +5312,12 @@ function AiAnalyse({ kpis, aiActief }) {
   };
   const r = res?.rapport;
   return (
-    <div className="rounded-lg border p-4 mb-4" style={{ background: "#fff", borderColor: "#DDE1E4", borderLeft: `4px solid ${C.oranje}` }}>
+    <div className="rounded-lg border p-4 mb-4" style={{ background: "#fff", borderColor: "#D8E3DD", borderLeft: `4px solid ${C.oranje}` }}>
       <div className="flex items-center gap-2 flex-wrap">
         <Zap size={16} style={{ color: C.oranje }} />
         <div className="text-sm font-bold" style={{ color: C.inkt, fontFamily: DISPLAY }}>Wat vraagt nu aandacht?</div>
-        <span className="text-xs rounded px-1.5 py-0.5" style={{ background: aiActief ? "#E8F5EE" : "#EEF0F2", color: aiActief ? C.groenDiep : C.grijs }}>{aiActief ? "Claude AI" : "Standaardanalyse"}</span>
-        <button onClick={vraag} disabled={bezig} className="ml-auto text-xs font-bold rounded-md px-3 py-2 text-white" style={{ background: bezig ? "#B4BAC1" : C.staalDonker }}>
+        <span className="text-xs rounded px-1.5 py-0.5" style={{ background: aiActief ? "#DEF2E6" : "#F4F7F2", color: aiActief ? C.groenDiep : C.grijs }}>{aiActief ? "Claude AI" : "Standaardanalyse"}</span>
+        <button onClick={vraag} disabled={bezig} className="ml-auto text-xs font-bold rounded-md px-3 py-2 text-white" style={{ background: bezig ? "#A6B5B0" : C.staalDonker }}>
           {bezig ? "Analyseren…" : r ? "Opnieuw analyseren" : "Analyseer actuele cijfers"}
         </button>
       </div>
@@ -5329,7 +5329,7 @@ function AiAnalyse({ kpis, aiActief }) {
           <p className="text-sm mt-1 mb-3" style={{ color: C.staal }}>{r.alinea}</p>
           <div className="grid sm:grid-cols-2 gap-2">
             {r.acties.map((a, i) => (
-              <div key={i} className="rounded-md border px-3 py-2.5" style={{ borderColor: "#E6E9EB" }}>
+              <div key={i} className="rounded-md border px-3 py-2.5" style={{ borderColor: "#D8E3DD" }}>
                 <div className="flex items-center gap-2"><span className="text-xs font-bold uppercase" style={{ color: C.oranjeDiep }}>{a.eigenaar}</span></div>
                 <div className="text-sm font-bold mt-0.5" style={{ color: C.inkt }}>{a.titel}</div>
                 <div className="text-xs mt-0.5" style={{ color: C.grijs }}>{a.waarom}</div>
@@ -5412,7 +5412,7 @@ function Directie({ bonnen, aanvragen, bezetting, materieel, info, klanten }) {
             <div className="mb-4"><ActiviteitFeed items={info?.activiteit} max={8} /></div>
 
             <div className="grid lg:grid-cols-2 gap-4">
-              <div className="bg-white rounded-lg border p-4" style={{ borderColor: "#DDE1E4" }}>
+              <div className="bg-white rounded-lg border p-4" style={{ borderColor: "#D8E3DD" }}>
                 <div className="text-xs font-semibold uppercase tracking-wide mb-3" style={{ color: C.grijs }}>Omzet per klant</div>
                 {klantRijen.length === 0 && <div className="text-sm" style={{ color: C.grijs }}>Nog geen getekende bonnen. Loop de keten door bij Ploeg.</div>}
                 {klantRijen.map(([naam, bedragKlant]) => (
@@ -5421,7 +5421,7 @@ function Directie({ bonnen, aanvragen, bezetting, materieel, info, klanten }) {
                       <span style={{ color: C.inkt }}>{naam}</span>
                       <span className="font-bold" style={{ color: C.inkt, fontFamily: MONO }}>€ {bedragKlant.toLocaleString("nl-NL")}</span>
                     </div>
-                    <div className="rounded-full overflow-hidden" style={{ height: "8px", background: "#E6E9EB" }}>
+                    <div className="rounded-full overflow-hidden" style={{ height: "8px", background: "#D8E3DD" }}>
                       <div className="h-full rounded-full" style={{ width: `${(bedragKlant / maxKlant) * 100}%`, background: C.oranje }} />
                     </div>
                   </div>
@@ -5431,7 +5431,7 @@ function Directie({ bonnen, aanvragen, bezetting, materieel, info, klanten }) {
                 </div>
               </div>
 
-              <div className="bg-white rounded-lg border p-4" style={{ borderColor: "#DDE1E4" }}>
+              <div className="bg-white rounded-lg border p-4" style={{ borderColor: "#D8E3DD" }}>
                 <div className="text-xs font-semibold uppercase tracking-wide mb-3" style={{ color: C.grijs }}>Spoed versus gepland</div>
                 <div className="flex items-end gap-4 mb-3">
                   <div>
@@ -5460,7 +5460,7 @@ function Directie({ bonnen, aanvragen, bezetting, materieel, info, klanten }) {
                 { t: "Aanvragen met ontbrekende informatie", w: "6%", v: "was 60% — scheelt nabellen", k: C.groen },
                 { t: "Geblokkeerde aanvragen nu open", w: `${aanvragen.filter((a) => a.status === "nieuw" && a.blokkades.length > 0).length}`, v: "kunnen niet ingepland worden", k: C.rood },
               ].map((x) => (
-                <div key={x.t} className="bg-white rounded-lg border p-4" style={{ borderColor: "#DDE1E4" }}>
+                <div key={x.t} className="bg-white rounded-lg border p-4" style={{ borderColor: "#D8E3DD" }}>
                   <div className="text-2xl font-bold" style={{ color: x.k, fontFamily: DISPLAY }}>{x.w}</div>
                   <div className="text-sm font-semibold mt-1" style={{ color: C.inkt }}>{x.t}</div>
                   <div className="text-xs" style={{ color: C.grijs }}>{x.v}</div>
@@ -5478,13 +5478,13 @@ function Directie({ bonnen, aanvragen, bezetting, materieel, info, klanten }) {
             </p>
             <div className="flex flex-col gap-3 mb-6">
               {ADVIEZEN.map((adv, i) => (
-                <div key={adv.titel} className="bg-white rounded-lg border p-4 border-l-4" style={{ borderColor: "#DDE1E4", borderLeftColor: C.oranje }}>
+                <div key={adv.titel} className="bg-white rounded-lg border p-4 border-l-4" style={{ borderColor: "#D8E3DD", borderLeftColor: C.oranje }}>
                   <div className="flex flex-wrap items-center gap-2 mb-1">
                     <span className="text-sm font-bold" style={{ color: C.inkt }}>{adv.titel}</span>
                     <span className="text-xs font-semibold rounded-full px-2 py-0.5" style={{ background: "#FFF0E6", color: C.oranjeDiep }}>{adv.tag}</span>
                     <span className="ml-auto text-xs font-bold" style={{ color: C.grijs, fontFamily: MONO }}>TK-101</span>
                   </div>
-                  <p className="text-sm leading-relaxed mb-2" style={{ color: "#3D4650" }}>{adv.tekst}</p>
+                  <p className="text-sm leading-relaxed mb-2" style={{ color: "#10312D" }}>{adv.tekst}</p>
                   <div className="text-xs font-semibold" style={{ color: i === 2 ? C.groen : C.blauw }}>
                     {i === 0 && "Effect: voorspelbare planning in plaats van spoedwerk"}
                     {i === 1 && "Effect: klant ziet ons als adviseur, niet als uitvoerder"}
@@ -5501,13 +5501,13 @@ function Directie({ bonnen, aanvragen, bezetting, materieel, info, klanten }) {
             <SectieTitel>Contractstatus</SectieTitel>
             <div className="flex flex-col gap-2">
               {(klanten || []).map((k) => { const p = paspoortScore(k).pct; return { k: k.naam, c: k.contract || "Geen contract vastgelegd", p, s: p >= 80 ? "groen" : p >= 50 ? "amber" : "rood" }; }).sort((a, b) => b.p - a.p).map((x) => (
-                <div key={x.k} className="bg-white rounded-lg border px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-2" style={{ borderColor: "#DDE1E4" }}>
+                <div key={x.k} className="bg-white rounded-lg border px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-2" style={{ borderColor: "#D8E3DD" }}>
                   <div className="flex-1" style={{ minWidth: "12rem" }}>
                     <div className="text-sm font-semibold" style={{ color: C.inkt }}>{x.k}</div>
                     <div className="text-xs" style={{ color: C.grijs }}>{x.c}</div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="rounded-full overflow-hidden inline-block" style={{ width: "90px", height: "6px", background: "#E6E9EB" }}>
+                    <span className="rounded-full overflow-hidden inline-block" style={{ width: "90px", height: "6px", background: "#D8E3DD" }}>
                       <span className="block h-full rounded-full" style={{ width: `${x.p}%`, background: x.s === "groen" ? C.groen : x.s === "amber" ? C.amber : C.rood }} />
                     </span>
                     <span className="text-xs font-bold" style={{ color: C.grijs }}>{x.p}% paspoort</span>
@@ -5535,13 +5535,13 @@ function Directie({ bonnen, aanvragen, bezetting, materieel, info, klanten }) {
                 const omzet = v.dagtarief * dagen2;
                 const graad = Math.round((dagen2 / 22) * 100);
                 return (
-                  <div key={v.id} className="bg-white rounded-lg border px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-2" style={{ borderColor: "#DDE1E4" }}>
+                  <div key={v.id} className="bg-white rounded-lg border px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-2" style={{ borderColor: "#D8E3DD" }}>
                     <TagPlaat code={v.id} size="sm" />
                     <div className="flex-1" style={{ minWidth: "11rem" }}>
                       <div className="text-sm font-semibold" style={{ color: C.inkt }}>{v.naam}</div>
                       <div className="text-xs" style={{ color: C.grijs }}>€ {v.dagtarief} per dag · {dagen2} verhuurdagen</div>
                     </div>
-                    <span className="rounded-full overflow-hidden inline-block" style={{ width: "80px", height: "6px", background: "#E6E9EB" }}>
+                    <span className="rounded-full overflow-hidden inline-block" style={{ width: "80px", height: "6px", background: "#D8E3DD" }}>
                       <span className="block h-full rounded-full" style={{ width: `${graad}%`, background: graad > 60 ? C.groen : C.amber }} />
                     </span>
                     <span className="text-xs font-bold" style={{ color: C.grijs }}>{graad}%</span>
@@ -5557,7 +5557,7 @@ function Directie({ bonnen, aanvragen, bezetting, materieel, info, klanten }) {
         {tab === "businesscase" && (
           <div>
             <SectieTitel>Wat het systeem verandert</SectieTitel>
-            <div className="bg-white rounded-lg border overflow-x-auto" style={{ borderColor: "#DDE1E4" }}>
+            <div className="bg-white rounded-lg border overflow-x-auto" style={{ borderColor: "#D8E3DD" }}>
               <table className="w-full text-sm">
                 <thead>
                   <tr style={{ background: C.beton }}>
@@ -5568,7 +5568,7 @@ function Directie({ bonnen, aanvragen, bezetting, materieel, info, klanten }) {
                 </thead>
                 <tbody>
                   {VOOR_NA.map((r) => (
-                    <tr key={r.wat} className="border-t" style={{ borderColor: "#E6E9EB" }}>
+                    <tr key={r.wat} className="border-t" style={{ borderColor: "#D8E3DD" }}>
                       <td className="px-4 py-3 font-semibold" style={{ color: C.inkt }}>{r.wat}</td>
                       <td className="px-4 py-3" style={{ color: C.grijs, fontFamily: MONO }}>{r.voor}</td>
                       <td className="px-4 py-3 font-bold" style={{ color: C.groen, fontFamily: MONO }}>{r.na}</td>
@@ -5590,7 +5590,7 @@ function Directie({ bonnen, aanvragen, bezetting, materieel, info, klanten }) {
                 { t: "Minder discussie", d: "Een opleverrapport met foto's vóór en ná plus handtekening voorkomt creditnota's. Elke voorkomen creditnota is pure marge.", i: Camera },
                 { t: "Personeel", d: "Ploegen die met een tablet werken in plaats van doordrukvellen — dat scheelt in werving én behoud in een krappe markt.", i: HardHat },
               ].map((x) => (
-                <div key={x.t} className="bg-white rounded-lg border p-4" style={{ borderColor: "#DDE1E4" }}>
+                <div key={x.t} className="bg-white rounded-lg border p-4" style={{ borderColor: "#D8E3DD" }}>
                   <x.i size={18} style={{ color: C.oranje }} />
                   <div className="text-sm font-bold mt-2 mb-1" style={{ color: C.inkt }}>{x.t}</div>
                   <p className="text-sm" style={{ color: C.grijs }}>{x.d}</p>
@@ -5606,7 +5606,7 @@ function Directie({ bonnen, aanvragen, bezetting, materieel, info, klanten }) {
                 "Beleg eigenaarschap van data en proces intern. Het systeem is van het bedrijf, niet van de bouwer.",
                 "Meet de KPI's vanaf week één, maar publiceer ze pas op de website als ze echt zijn.",
               ].map((t) => (
-                <div key={t} className="bg-white rounded-lg border px-4 py-3 flex items-start gap-2.5" style={{ borderColor: "#DDE1E4" }}>
+                <div key={t} className="bg-white rounded-lg border px-4 py-3 flex items-start gap-2.5" style={{ borderColor: "#D8E3DD" }}>
                   <AlertTriangle size={15} className="mt-0.5 shrink-0" style={{ color: C.amber }} />
                   <span className="text-sm" style={{ color: C.inkt }}>{t}</span>
                 </div>
@@ -5944,11 +5944,11 @@ function AppKern({ sync, gebruiker, uitloggen }) {
   const syncLabel = { live: sync.info.aanwezig > 1 ? `Live · ${sync.info.aanwezig}` : "Live", opslaan: "Opslaan…", verbinding: "Verbinden…", fout: "Niet opgeslagen", laden: "Laden…" }[sync.status] || "Live";
   const naarPortaal = (k) => { setPortaalKlantId(k.id); setKlantScherm("portaal"); setRol("klant"); };
 
-  return <div className={"cw-app" + (tabbar.length ? " met-tabbar" : "")} style={{ fontFamily: "'Inter',sans-serif" }}>
+  return <div className={"cw-app" + (tabbar.length ? " met-tabbar" : "")}>
     <header className="cw-shell"><div className="cw-nav-wrap">
       <button className="cw-brand" onClick={() => kies(navigatie[0][0])} title="Naar start">
-        <img className="cw-brand-mark" src="/clearwork-symbol.svg" alt="" />
-        <div><div className="cw-brand-name">clearwork<span style={{ color: "#2d885b" }}>.</span></div><div className="cw-brand-tag">INDUSTRIAL OPERATIONS</div></div>
+        <img className="cw-logo cw-brand-logo" src="/brand/logo-primary.svg" alt="Clearwork" width="180" height="35" />
+        <img className="cw-logo cw-brand-symbool" src="/clearwork-symbol.svg" alt="Clearwork" width="36" height="36" />
         <div className="cw-brand-split" />
         <img className="cw-brand-company" src="/industrie-service-logo.png" alt="Industrie Service B.V." />
       </button>

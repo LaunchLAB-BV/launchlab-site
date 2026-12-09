@@ -73,6 +73,15 @@ Open `http://localhost:8090`. Klik bij *Demo-accounts* op een rol of bedrijf; he
 Bestaande Docker-volumes blijven werken. Bij de eerste start van 6.0 wordt het klantenbestand toegevoegd
 en worden ontbrekende demo-accounts aangemaakt.
 
+## Huisstijl (Clearwork merkpakket 2.0)
+
+De app volgt het Clearwork-merkpakket van december 2026:
+- **Kleuren** staan als tokens in `src/brand.css`: Deep `#10312D`, Signal `#FFDA43`, Paper `#F4F7F2`, Mint `#DEF2E6`, Steel `#657975`, Line `#D8E3DD`.
+  Geel alleen als accent of primaire actie met donkere tekst. Statuskleuren (rood/oranje/blauw) blijven functioneel.
+- **Lettertype:** Inter Regular en Bold, lokaal meegeleverd in `public/fonts/` (SIL OFL). Geen externe fonts.
+- **Logo's:** officiële contour-SVG's in `public/brand/`: primary op licht, reversed op donker. Hoofdlogo minimaal 180 px breed. Iconen en favicon staan in `public/`.
+- **Klantlogo:** Industrie Service staat los van het Clearwork-logo, gescheiden door een lijn. De logo's worden niet samengevoegd.
+
 ## Ontwikkelen
 
 Node.js 22.13+:

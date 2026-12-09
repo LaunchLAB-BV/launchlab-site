@@ -16,7 +16,7 @@ export function ScoreRing({ pct, size = 54 }) {
   return (
     <span className="kb-ring" style={{ width: size, height: size }} title={`Fabriekspaspoort ${pct}% compleet`}>
       <svg width={size} height={size} aria-hidden="true">
-        <circle cx={size / 2} cy={size / 2} r={r} stroke="#e5e9e9" strokeWidth="6" fill="none" />
+        <circle cx={size / 2} cy={size / 2} r={r} stroke="#D8E3DD" strokeWidth="6" fill="none" />
         <circle cx={size / 2} cy={size / 2} r={r} stroke={kleur} strokeWidth="6" fill="none" strokeLinecap="round"
           strokeDasharray={omtrek} strokeDashoffset={omtrek * (1 - pct / 100)} transform={`rotate(-90 ${size / 2} ${size / 2})`} />
       </svg>

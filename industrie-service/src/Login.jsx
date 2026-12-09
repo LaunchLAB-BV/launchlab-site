@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, ShieldCheck, HardHat, CalendarDays, Building2, Factory, ChartNoAxesCombined, ClipboardList, Phone, Loader2 } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, HardHat, CalendarDays, Building2, Factory, ChartNoAxesCombined, ClipboardList, Loader2 } from "lucide-react";
 import { haalPubliek, inloggen, ROL_NAAM } from "./auth.js";
 
 const ROL_ICOON = { management: ChartNoAxesCombined, binnendienst: CalendarDays, werkvoorbereiding: ClipboardList, buitendienst: HardHat, klant: Factory };
@@ -41,29 +41,27 @@ export default function Login({ onIngelogd, melding }) {
   return (
     <div className="lg-page">
       <aside className="lg-visual">
-        <div className="lg-visual-photo" />
+        <svg className="lg-visual-c" viewBox="0 0 128 128" aria-hidden="true"><path d="M83.14035 36.42240 A36 36 0 1 0 83.14035 91.57760" fill="none" stroke="currentColor" strokeWidth="16" strokeLinecap="round"/><path d="M61 64H100" fill="none" stroke="currentColor" strokeWidth="14" strokeLinecap="round"/></svg>
         <div className="lg-visual-inner">
-          <div className="lg-brand">
-            <img src="/clearwork-symbol.svg" alt="" />
-            <div><b>clearwork<span>.</span></b><small>INDUSTRIAL OPERATIONS</small></div>
-          </div>
+          <img className="cw-logo lg-logo" src="/brand/logo-reversed.svg" alt="Clearwork" width="220" height="43" />
           <div className="lg-visual-copy">
-            <span className="lg-kicker"><i /> Industrie Service B.V. · Farmsum</span>
-            <h1>Uw probleem is <span>onze uitdaging.</span></h1>
-            <p>Eén veilige omgeving voor aanvragen, fabriekspaspoorten, planning, werkbonnen en oplevering — voor kantoor, werkvloer én opdrachtgever.</p>
-            <ul>
-              <li><ShieldCheck size={17} /> Toegang per rol: iedereen ziet alleen wat nodig is</li>
-              <li><Factory size={17} /> Fabriekspaspoort per klant: veilig en compleet op locatie</li>
-              <li><HardHat size={17} /> Werkbon-app met LMRA, foto's en digitale handtekening</li>
-            </ul>
+            <span className="lg-kicker">Voor industriële dienstverlening</span>
+            <h1>Grip op werk.</h1>
+            <i className="cw-signal-bar" />
+            <p>Van aanvraag tot uitvoering. Opdrachten, mensen en middelen in één samenhangend werkproces.</p>
+            <ol className="lg-rollen">
+              {[["Werkvoorbereiding", "Wat vraagt het werk?"], ["Binnendienst", "Wat moeten we organiseren?"], ["Buitendienst", "Wat gebeurt er op locatie?"], ["Klanten", "Wat is de voortgang?"], ["Management", "Waar is aandacht nodig?"]].map(([rol, vraag], i) => (
+                <li key={rol}><span>0{i + 1}</span><b>{rol}</b><small>{vraag}</small></li>
+              ))}
+            </ol>
           </div>
-          <div className="lg-visual-foot"><Phone size={14} /> Spoed 24/7: <a href="tel:0596634951">0596 634 951</a></div>
+          <div className="lg-visual-foot"><span>Demo-omgeving · Industrie Service B.V.</span><span>Clearwork · LaunchLAB</span></div>
         </div>
       </aside>
 
       <main className="lg-main">
         <div className="lg-card">
-          <div className="lg-mobile-brand"><img src="/clearwork-symbol.svg" alt="" /><b>clearwork<span>.</span></b><img className="lg-company" src="/industrie-service-logo.png" alt="Industrie Service B.V." /></div>
+          <div className="lg-mobile-brand"><img className="cw-logo" src="/brand/logo-primary.svg" alt="Clearwork" width="180" height="35" /><span className="cw-klantlogo"><img className="lg-company" src="/industrie-service-logo.png" alt="Industrie Service B.V." /></span></div>
           <img className="lg-company-desk" src="/industrie-service-logo.png" alt="Industrie Service B.V." />
           <h2>{soort === "klant" ? "Inloggen klantportaal" : "Inloggen medewerkers"}</h2>
           <p className="lg-sub">{soort === "klant" ? "Volg uw aanvragen, werkbonnen en fabriekspaspoort." : "Toegang tot planning, werkvoorbereiding en de werkbon-app."}</p>

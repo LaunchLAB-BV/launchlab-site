@@ -129,7 +129,7 @@ export default function Workspace({gebruiker,uitloggen}){
 
  return <div className="ws-root">
   <aside className={'ws-sidebar '+(menuOpen?'is-open':'')}>
-   <div className="ws-side-brand"><div className="ws-cw">clearwork<span>.</span></div><img src="/industrie-service-logo.png" alt="Industrie Service B.V."/><div className="ws-brand-sub">WERKRUIMTE · OPDRACHTDOSSIERS</div></div>
+   <div className="ws-side-brand"><img className="cw-logo ws-logo" src="/brand/logo-reversed.svg" alt="Clearwork" width="180" height="35"/><img className="ws-klant" src="/industrie-service-logo.png" alt="Industrie Service B.V."/><div className="ws-brand-sub">WERKRUIMTE · OPDRACHTDOSSIERS</div></div>
    <div className="ws-side-kicker">{TITLES[role]?.toUpperCase()}</div>
    <a className="ws-side-link ws-back" href="/"><ArrowLeft size={17}/> Terug naar de app</a><nav className="ws-menu">{nav.map(([key,label,Icon])=><button key={key} className={'ws-side-link '+(tab===key?'selected':'')} onClick={()=>{setTab(key);setMenuOpen(false);setErr('');}}><Icon size={18}/>{label}{key==='legacy'&&<ExternalLink size={12}/>}</button>)}</nav>
    <div className="ws-side-bottom"><div className="ws-person"><span className="ws-person-avatar">{user.naam.slice(0,1).toUpperCase()}</span><div>{user.naam}<small>{user.email}</small></div></div><button className="ws-side-link" onClick={logout}><LogOut size={17}/> Uitloggen</button></div>

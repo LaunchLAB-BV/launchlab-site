@@ -1,5 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="17" fill="#10312D"/>
-  <path d="M43 18a22 22 0 1 0 1 28" fill="none" stroke="#E3F8EA" stroke-width="9" stroke-linecap="round"/>
-  <path d="M29 32h24" stroke="#FFDA43" stroke-width="8" stroke-linecap="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-labelledby="cw-title"><title id="cw-title">Clearwork symbool color</title><desc>Clearwork: een open C met een horizontale signaalbalk.</desc><rect width="128" height="128" rx="30" fill="#10312D"/><path d="M83.14035 36.42240 A36 36 0 1 0 83.14035 91.57760" fill="none" stroke="#DEF2E6" stroke-width="16" stroke-linecap="round"/><path d="M61 64H100" fill="none" stroke="#FFDA43" stroke-width="14" stroke-linecap="round"/></svg>

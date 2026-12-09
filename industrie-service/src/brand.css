@@ -1,0 +1,58 @@
+/* Clearwork merkpakket 2.0 (december 2026) — tokens uit 05-Web/clearwork-tokens.css.
+   Rust als basis, geel als signaal: signaalgeel alleen voor accenten en primaire acties met donkere tekst,
+   nooit voor kleine tekst op wit. Inter Regular voor lopende tekst, Inter Bold voor koppen. */
+@font-face{font-family:Inter;src:url('/fonts/Inter-Regular.ttf') format('truetype');font-style:normal;font-weight:100 549;font-display:swap}
+@font-face{font-family:Inter;src:url('/fonts/Inter-Bold.ttf') format('truetype');font-style:normal;font-weight:550 1000;font-display:swap}
+:root{
+  --cw-deep:#10312D;
+  --cw-signal:#FFDA43;
+  --cw-paper:#F4F7F2;
+  --cw-mint:#DEF2E6;
+  --cw-steel:#657975;
+  --cw-muted-dark:#425F56;
+  --cw-line:#D8E3DD;
+  --cw-white:#FFFFFF;
+  --cw-font:Inter,Arial,sans-serif;
+  --cw-mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --cw-radius-sm:8px;
+  --cw-radius-md:16px;
+  --cw-radius-lg:28px;
+  --cw-content:1240px;
+  --cw-focus:0 0 0 4px #FFDA43;
+  /* Aliassen voor bestaande componenten */
+  --cw-ink:var(--cw-deep);
+  --cw-green:var(--cw-deep);
+  --cw-yellow:var(--cw-signal);
+  --cw-muted:var(--cw-steel);
+}
+html,body,button,input,select,textarea{font-family:var(--cw-font)}
+body{background:var(--cw-paper);color:var(--cw-deep)}
+:focus-visible{outline:4px solid var(--cw-signal);outline-offset:2px}
+
+/* Officieel logo (contour-SVG). Niet uitrekken, geen schaduw of effecten. */
+.cw-logo{display:block;height:auto;flex-shrink:0;box-shadow:none!important;filter:none!important}
+.cw-logo-symbol{width:40px;height:40px;border-radius:0;box-shadow:none!important}
+/* Signaalbalk: het vaste accent uit de merkuitingen */
+.cw-signal-bar{display:block;width:64px;height:8px;border-radius:99px;background:var(--cw-signal)}
+/* Clearwork en het klantlogo blijven afzonderlijk herkenbaar: altijd gescheiden door een lijn */
+.cw-klantlogo{display:flex;align-items:center;gap:14px}
+.cw-klantlogo::before{content:'';width:1px;align-self:stretch;min-height:28px;background:var(--cw-line)}
+
+/* Kopbalk: hoofdlogo vanaf 180px breed; op smalle schermen het losse symbool (min. 24px) */
+.cw-brand-logo{width:180px;height:auto}
+.cw-brand-symbool{display:none;width:36px;height:36px}
+@media (max-width:359px){.cw-brand-logo{display:none}.cw-brand-symbool{display:block}}
+
+/* Afgeleide tint voor hover/actief op het donkergroene vlak (Deep iets lichter) */
+:root{--cw-deep-2:#1B4540}
+.ws-side-link.selected,.ws-side-link:hover{background:var(--cw-deep-2)}
+.ws-nav-current{background:var(--cw-deep-2)}
+.ws-primary{background:var(--cw-deep);color:#fff}
+.ws-primary:hover{background:var(--cw-deep-2)}
+.cw-btn-dark:hover{background:var(--cw-deep-2)}
+.ws-sidebar{background:var(--cw-deep)}
+.ws-side-brand .ws-logo{width:180px;max-width:100%;height:auto;background:none;padding:0;border-radius:0}
+.ws-side-brand .ws-klant{max-width:175px;height:40px;object-fit:contain;object-position:left;background:#fff;border-radius:6px;padding:4px 8px}
+.ws-side-brand .ws-logo{display:block}
+.ws-side-brand{border-bottom-color:#ffffff1f}
+.ws-side-bottom{border-top-color:#ffffff1f}
