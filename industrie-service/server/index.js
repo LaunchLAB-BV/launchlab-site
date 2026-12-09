@@ -6,6 +6,17 @@ import { fileURLToPath } from "node:url";
 import { openDb, COLLECTIES } from "./db.js";
 import { intake, directieRapport, AI_ACTIEF } from "./ai.js";
 import { workspaceRouter } from "./workspace.js";
+import { KLANTEN_SEED, klantMatch } from "../src/klanten.js";
+
+export const VERSIE = "6.0.0";
+const INTERN = ["werkvoorbereiding", "binnendienst", "management"];
+// Welke collecties mag een rol wegschrijven (volledige PUT)?
+const SCHRIJF = {
+  management: null, binnendienst: null, werkvoorbereiding: null,   // null = alles
+  buitendienst: ["bonnen", "opdrachten"],
+  klant: ["aanvragen", "klanten"],                                // alleen eigen records, server voegt samen
+};
+const KLANT_COLLECTIES = ["aanvragen", "bonnen", "opdrachten", "klanten"];
 
 const hier = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 8080);
@@ -14,6 +25,8 @@ const DIST = path.join(hier, "..", "dist");
 
 export function maakApp({ dataDir = DATA_DIR } = {}) {
   const db = openDb(dataDir);
+  const seedKlanten = () => { if (db.alles().data.klanten === undefined) db.zet("klanten", KLANTEN_SEED); };
+  seedKlanten();
   const app = express();
   app.disable("x-powered-by");
   app.use((req,res,next)=>{
@@ -53,48 +66,145 @@ export function maakApp({ dataDir = DATA_DIR } = {}) {
     app.get('/',(req,res)=>res.redirect('/workspace'));
   }
 
+  /* ---------- Eén inlog voor alle modules ---------- */
+  // Alle API-routes (behalve health) vereisen een geldige sessie: cookie of Bearer-token.
+  app.use("/api", (req, res, next) => {
+    if (req.path === "/health") return next();
+    const s = workspace.sessieGebruiker(req);
+    if (!s) return res.status(401).json({ fout: "Inloggen vereist" });
+    req.user = s.user;
+    next();
+  });
+  const rolMag = (...rollen) => (req, res, next) => (rollen.includes(req.user.rol) ? next() : res.status(403).json({ fout: "Geen toegang voor deze rol" }));
+  const klantVan = (user, data = db.alles().data) => (data.klanten || []).find((k) => k.id === user.klant_id) || null;
+
+  /** Beperk de gedeelde state tot wat deze gebruiker mag zien. */
+  function zichtVoor(user, naam, waarde, alles) {
+    if (user.rol !== "klant") return waarde;
+    if (!KLANT_COLLECTIES.includes(naam)) return undefined;
+    const klant = klantVan(user, alles);
+    if (!klant) return [];
+    if (naam === "klanten") return (waarde || []).filter((k) => k.id === klant.id);
+    return (waarde || []).filter((x) => klantMatch(x.klant, klant));
+  }
+  function stateVoor(user) {
+    const { data, versies } = db.alles();
+    const uit = {};
+    for (const [naam, waarde] of Object.entries(data)) {
+      const z = zichtVoor(user, naam, waarde, data);
+      if (z !== undefined) uit[naam] = z;
+    }
+    if (user.rol === "klant") for (const n of ["bezetting"]) uit[n] = {};
+    if (user.rol === "klant") for (const n of ["reserveringen", "medewerkers", "materieel"]) uit[n] = [];
+    return { data: uit, versies };
+  }
+
   /* ---------- Live-updates via Server-Sent Events ---------- */
-  const luisteraars = new Set();
+  const luisteraars = new Map();   // res -> user
   const zend = (bericht) => {
-    const regel = `data: ${JSON.stringify(bericht)}\n\n`;
-    for (const res of luisteraars) res.write(regel);
+    const alles = bericht.type === "collectie" ? db.alles().data : null;
+    for (const [res, user] of luisteraars) {
+      let b = bericht;
+      if (user.rol === "klant") {
+        if (bericht.type === "activiteit") continue;
+        if (bericht.type === "collectie") {
+          const z = zichtVoor(user, bericht.naam, bericht.data, alles);
+          if (z === undefined) continue;
+          b = { ...bericht, data: z };
+        }
+      }
+      res.write(`data: ${JSON.stringify(b)}\n\n`);
+    }
   };
-  const hartslag = setInterval(() => { for (const res of luisteraars) res.write(": hb\n\n"); }, 25000);
+  const hartslag = setInterval(() => { for (const res of luisteraars.keys()) res.write(": hb\n\n"); }, 25000);
   hartslag.unref();
 
   app.get("/api/events", (req, res) => {
     res.set({ "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", Connection: "keep-alive", "X-Accel-Buffering": "no" });
     res.flushHeaders();
     res.write(`data: ${JSON.stringify({ type: "hallo", verbonden: luisteraars.size + 1 })}\n\n`);
-    luisteraars.add(res);
+    luisteraars.set(res, req.user);
     zend({ type: "aanwezig", aantal: luisteraars.size });
     req.on("close", () => { luisteraars.delete(res); zend({ type: "aanwezig", aantal: luisteraars.size }); });
   });
 
-  app.get("/api/health", (req, res) => res.json({ ok: true, ai: AI_ACTIEF, versie: "5.0.1" }));
+  app.get("/api/health", (req, res) => res.json({ ok: true, ai: AI_ACTIEF, versie: VERSIE }));
 
   app.get("/api/state", (req, res) => {
-    const { data, versies } = db.alles();
-    res.json({ data, versies, ai: AI_ACTIEF, activiteit: db.activiteit(30), aanwezig: luisteraars.size });
+    const { data, versies } = stateVoor(req.user);
+    const klant = req.user.rol === "klant";
+    // Hoogste aanvraagnummer over alle klanten, zodat een klant geen bestaand nummer hergebruikt.
+    const hoogsteNr = (db.alles().data.aanvragen || []).reduce((m, a) => Math.max(m, Number(String(a.nr).match(/(\d+)$/)?.[1] || 0)), 0);
+    res.json({ data, versies, ai: AI_ACTIEF, activiteit: klant ? [] : db.activiteit(30), aanwezig: luisteraars.size, hoogsteNr,
+      gebruiker: workspace.gebruikerView(req.user), seeden: INTERN.includes(req.user.rol) });
   });
+
+  /** Klant schrijft alleen de eigen records; de rest van de collectie blijft ongemoeid. */
+  function voegKlantSamen(user, naam, inkomend) {
+    const alles = db.alles().data;
+    const klant = klantVan(user, alles);
+    if (!klant) { const e = new Error("Klantaccount is niet gekoppeld aan het klantenbestand"); e.status = 403; throw e; }
+    if (!Array.isArray(inkomend)) { const e = new Error("Ongeldige data"); e.status = 400; throw e; }
+    const huidig = alles[naam] || [];
+    if (naam === "klanten") {
+      const eigen = inkomend.find((k) => k?.id === klant.id);
+      if (!eigen) return huidig;
+      // Naam, id en aliassen bepaalt Industrie Service; de klant beheert de rest van het paspoort.
+      const bijgewerkt = { ...eigen, id: klant.id, naam: klant.naam, aliassen: klant.aliassen, status: klant.status, contract: klant.contract, bijgewerkt: new Date().toISOString().slice(0, 10) };
+      return huidig.map((k) => (k.id === klant.id ? bijgewerkt : k));
+    }
+    // aanvragen
+    const vreemd = huidig.filter((a) => !klantMatch(a.klant, klant));
+    const nrsVreemd = new Set(vreemd.map((a) => a.nr));
+    let hoogste = huidig.reduce((m, a) => Math.max(m, Number(String(a.nr).match(/(\d+)$/)?.[1] || 0)), 0);
+    const eigenHuidig = new Map(huidig.filter((a) => klantMatch(a.klant, klant)).map((a) => [a.nr, a]));
+    const eigen = [];
+    for (const a of inkomend) {
+      if (!a || typeof a !== "object") continue;
+      let item = { ...a };
+      if (!klantMatch(item.klant, klant)) item.klant = klant.naam;
+      if (!eigenHuidig.has(item.nr)) {
+        // Nieuwe aanvraag van de klant: altijd status nieuw en een uniek nummer.
+        item.status = "nieuw";
+        if (!item.nr || nrsVreemd.has(item.nr)) item.nr = String(item.nr || "AV-").replace(/\d+$/, "") .replace(/-?$/, "-") + String(++hoogste).padStart(4, "0");
+      } else {
+        // Bestaande aanvraag: klant mag de planningstatus niet wijzigen.
+        item.status = eigenHuidig.get(item.nr).status;
+      }
+      eigen.push(item);
+    }
+    const nieuweNrs = new Set(eigen.map((a) => a.nr).filter((nr) => !eigenHuidig.has(nr)));
+    const nieuw = eigen.filter((a) => nieuweNrs.has(a.nr));
+    const bestaand = new Map(eigen.filter((a) => !nieuweNrs.has(a.nr)).map((a) => [a.nr, a]));
+    return [...nieuw, ...huidig.flatMap((a) => (klantMatch(a.klant, klant) ? (bestaand.has(a.nr) ? [bestaand.get(a.nr)] : []) : [a]))];
+  }
 
   app.put("/api/state/:naam", express.json({ limit: "15mb" }), (req, res) => {
     const { naam } = req.params;
     if (!COLLECTIES.includes(naam)) return res.status(404).json({ fout: `Onbekende collectie ${naam}` });
     if (!req.body || !("data" in req.body)) return res.status(400).json({ fout: "data ontbreekt" });
-    const versie = db.zet(naam, req.body.data);
-    zend({ type: "collectie", naam, data: req.body.data, versie, clientId: req.body.clientId });
-    res.json({ ok: true, versie });
+    const mag = SCHRIJF[req.user.rol];
+    if (mag && !mag.includes(naam)) return res.status(403).json({ fout: `Uw rol mag ${naam} niet wijzigen` });
+    let data = req.body.data;
+    if (req.user.rol === "klant") data = voegKlantSamen(req.user, naam, data);
+    if (naam === "klanten") {
+      if (!Array.isArray(data) || data.some((k) => !k || typeof k.id !== "string" || !/^[a-zA-Z0-9_-]{1,70}$/.test(k.id) || !String(k.naam || "").trim())) return res.status(400).json({ fout: "Elke klant heeft een geldige klantcode en naam nodig" });
+      workspace.syncKlanten(data);
+    }
+    const versie = db.zet(naam, data);
+    zend({ type: "collectie", naam, data, versie, clientId: req.body.clientId });
+    // Klant krijgt het eigen (samengevoegde) zicht terug, bv. met een toegekend aanvraagnummer.
+    res.json({ ok: true, versie, ...(req.user.rol === "klant" ? { data: zichtVoor(req.user, naam, data, db.alles().data) } : {}) });
   });
 
   app.post("/api/meld", express.json(), (req, res) => {
     if (!req.body?.tekst) return res.status(400).json({ fout: "tekst ontbreekt" });
-    const item = db.log(req.body.rol, req.body.tekst);
+    const item = db.log(req.body.rol || req.user.rol, `${req.user.naam}: ${String(req.body.tekst)}`);
     zend({ type: "activiteit", item, clientId: req.body.clientId });
     res.json(item);
   });
 
-  app.get("/api/activiteit", (req, res) => res.json(db.activiteit(Math.min(500, Number(req.query.n) || 100))));
+  app.get("/api/activiteit", rolMag("werkvoorbereiding", "binnendienst", "management", "buitendienst"), (req, res) => res.json(db.activiteit(Math.min(500, Number(req.query.n) || 100))));
 
   /* ---------- Foto's (werkbon) ---------- */
   app.post("/api/fotos", express.raw({ type: ["image/*"], limit: "12mb" }), (req, res) => {
@@ -142,20 +252,22 @@ export function maakApp({ dataDir = DATA_DIR } = {}) {
     try { res.json(await intake(req.body?.tekst)); } catch (e) { next(e); }
   });
 
-  app.post("/api/ai/rapport", express.json(), async (req, res, next) => {
+  app.post("/api/ai/rapport", rolMag("management"), express.json(), async (req, res, next) => {
     try { res.json(await directieRapport(req.body?.kpis || {})); } catch (e) { next(e); }
   });
 
   /* ---------- Beheer ---------- */
-  app.get("/api/export", (req, res) => {
+  app.get("/api/export", rolMag("management"), (req, res) => {
     const { data } = db.alles();
     res.set("Content-Disposition", `attachment; filename="industrie-service-export-${new Date().toISOString().slice(0, 10)}.json"`);
     res.json({ geexporteerd: new Date().toISOString(), data, activiteit: db.activiteit(500) });
   });
 
-  app.post("/api/reset", (req, res) => {
+  app.post("/api/reset", rolMag("management"), (req, res) => {
     if (process.env.RESET_UIT === "1") return res.status(403).json({ fout: "Reset is uitgeschakeld op deze omgeving" });
     db.reset();
+    seedKlanten();
+    workspace.syncKlanten(KLANTEN_SEED);
     zend({ type: "reset" });
     res.json({ ok: true });
   });
@@ -170,7 +282,7 @@ export function maakApp({ dataDir = DATA_DIR } = {}) {
     res.status(err.status || 500).json({ fout: err.message || "Serverfout" });
   });
 
-  app.locals.sluit = () => { clearInterval(hartslag); for (const r of luisteraars) r.end(); workspace.close(); db.sluit(); };
+  app.locals.sluit = () => { clearInterval(hartslag); for (const r of luisteraars.keys()) r.end(); workspace.close(); db.sluit(); };
   return app;
 }
 

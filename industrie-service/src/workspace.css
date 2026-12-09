@@ -149,3 +149,13 @@
 @media (max-width:900px){.ws-sidebar{position:fixed;transform:translateX(-104%);transition:transform .2s ease;width:270px;min-width:270px;height:100vh;flex-direction:column;align-items:stretch;flex-wrap:nowrap;padding:24px 16px}.ws-sidebar.is-open{transform:translateX(0)}.ws-side-brand{border-bottom:1px solid #33515b;padding:5px 12px 25px}.ws-side-brand img{display:block}.ws-side-kicker{display:block}.ws-side-bottom{margin-top:auto;border-top:1px solid #35515c;padding-top:20px}.ws-side-bottom .ws-person{display:flex}.ws-side-link{width:100%}.ws-menu{width:100%}.ws-mobile-backdrop{display:block;position:fixed;inset:0;z-index:30;background:#122e3890;border:0}.ws-mobile-toggle{display:inline-flex}.ws-top{height:64px}.ws-hero{grid-template-columns:1fr .65fr}.ws-hero-text{padding:32px}.ws-body{padding:32px 24px}.ws-grid{grid-template-columns:1fr}}
 @media(max-width:700px){.ws-top>div{gap:9px}.ws-top{font-size:11px}.ws-live{font-size:9px}.ws-page-heading h1{font-size:28px}.ws-hero{grid-template-columns:1fr}.ws-hero-visual{display:none}.ws-hero-text{padding:28px 24px}.ws-hero h2{font-size:27px}.ws-module-grid,.ws-tiles{grid-template-columns:1fr}.ws-metrics-three{grid-template-columns:repeat(2,minmax(0,1fr))}.ws-asset-options{grid-template-columns:1fr}.ws-legacy-bar{flex-wrap:wrap}.ws-legacy-bar button{margin-left:auto}.ws-filters label{max-width:none}.ws-filters select{flex:1}.ws-filters>span{width:100%;margin-left:0}.ws-week-grid{grid-template-columns:repeat(7,155px)}.ws-audit-row{grid-template-columns:1fr 1fr}.ws-modal{padding:22px 18px}.ws-detail-fields{grid-template-columns:1fr 1fr}.ws-section-head h2{font-size:17px}}
 @media(max-width:420px){.ws-metrics{grid-template-columns:1fr 1fr}.ws-metrics>div{padding:14px}.ws-metrics strong{font-size:25px}.ws-page-heading{gap:15px}.ws-top{padding:0 12px}.ws-body{padding:22px 11px}.ws-card{padding:15px}.ws-list{padding:0}.ws-job{padding:16px}.ws-detail-fields{gap:12px}.ws-detail-fields strong{font-size:11px}}
+
+/* v6: Clearwork-kleuren, één login, navigatie terug naar de app */
+.ws-root{--ws-navy:#0f3530;--ws-green:#1d7b4f}
+.ws-sidebar{background:linear-gradient(170deg,#133e32 0%,#0f3530 55%,#0b2627 100%);min-height:100vh;align-self:flex-start}
+.ws-back{color:#cfe5dc!important;background:#ffffff0d!important;margin:18px 0 4px;text-decoration:none;font-size:12.5px!important}
+.ws-back:hover{background:#ffffff1a!important}
+.ws-legacy-bar a{margin-left:auto;display:inline-flex;align-items:center;gap:6px;font-weight:800;color:#1a7048;white-space:nowrap;text-decoration:none}
+.ws-hero{max-height:300px}
+.ws-hero-visual,.ws-hero-visual img{min-height:0;max-height:300px}
+@media (max-width:700px){.ws-legacy-bar{flex-wrap:wrap}.ws-legacy-bar a{margin-left:0}}

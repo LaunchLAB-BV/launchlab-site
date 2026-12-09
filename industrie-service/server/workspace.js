@@ -5,6 +5,20 @@ import path from 'node:path';
 import express from 'express';
 import {FLOW, magOvergang, magOpdrachtLezen} from './workflow.js';
 import {LMRA_VRAGEN, geldigeDatum, lmraVolledig, conflicts, klantZichtbaar} from './workspace-domain.js';
+import {KLANTEN_SEED} from '../src/klanten.js';
+
+export const COOKIE='cw_sessie';
+export function leesCookie(req,naam=COOKIE){
+  for(const deel of String(req.headers.cookie||'').split(';')){
+    const i=deel.indexOf('=');if(i<0)continue;
+    if(deel.slice(0,i).trim()===naam)return decodeURIComponent(deel.slice(i+1).trim());
+  }
+  return '';
+}
+function cookieHeader(req,waarde,maxAge){
+  const secure=req.secure||req.headers['x-forwarded-proto']==='https';
+  return `${COOKIE}=${encodeURIComponent(waarde)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${secure?'; Secure':''}`;
+}
 
 export const ROLES=['werkvoorbereiding','binnendienst','buitendienst','klant','management'];
 const SERVICES=['Industriële reiniging','Hogedrukreiniging','Vacuümtechniek','Filtertechniek','Vuurvastwerk','(De)montage','Grondverzet','Terreinonderhoud','Winterdienst','Veegwerk','Machineverhuur','Overige industriële diensten'];
@@ -55,9 +69,16 @@ export function workspaceRouter({dataDir,demoAccounts=process.env.DEMO_ACCOUNTS=
     if(bootstrapPassword.length<12)throw new Error('WORKSPACE_ADMIN_PASSWORD moet minimaal 12 tekens bevatten');
     insertUser({naam:'Platformbeheer',email:process.env.WORKSPACE_ADMIN_EMAIL||'beheer@industrie-service.local',rol:'management',password:bootstrapPassword});
   }
-  if(demoAccounts&&!q('SELECT id FROM gebruikers LIMIT 1')){
+  if(demoAccounts){
     const pwd=process.env.DEMO_PASSWORD||'ClearworkDemo2026!';
-    for(const [rol,naam,klantId] of [['werkvoorbereiding','Werkvoorbereider',null],['binnendienst','Binnendienst',null],['buitendienst','Monteur',null],['klant','Demo klant','klant-demo'],['management','Management',null]])insertUser({naam,email:`${rol}@demo.clearwork.local`,rol,klantId,password:pwd});
+    // Klantenbestand (fictieve demo-bedrijven) aanvullen zodat klantaccounts een geldige klantcode hebben.
+    for(const k of KLANTEN_SEED)if(!q('SELECT id FROM klanten WHERE id=?',k.id))run('INSERT INTO klanten(id,naam,contact,created_at) VALUES(?,?,?,?)',k.id,k.naam,k.contacten?.[0]?.naam||'',now());
+    const accounts=[['werkvoorbereiding','W. Voorbereider','werkvoorbereiding',null],['binnendienst','B. Planner','binnendienst',null],['buitendienst','M. de Boer','buitendienst',null],['klant','J. Veldkamp (NoordChem)','klant','noordchem'],['management','Directie Industrie Service','management',null],
+      ...KLANTEN_SEED.filter(k=>k.id!=='noordchem').map(k=>[`klant.${k.id}`,`${k.contacten?.[0]?.naam||'Contact'} (${k.naam.replace(/ B\.V\.$/,'')})`,'klant',k.id])];
+    for(const [prefix,naam,rol,klantId] of accounts){
+      const email=`${prefix}@demo.clearwork.local`;
+      if(!q('SELECT id FROM gebruikers WHERE email=?',email))insertUser({naam,email,rol,klantId,password:pwd});
+    }
   }
   // Alleen bij een reeds aanwezige lokale demo-gebruiker, nooit in een bestaande productieaccount.
   const demoUserExists=Boolean(q("SELECT id FROM gebruikers WHERE email='klant@demo.clearwork.local'"));
@@ -72,7 +93,7 @@ export function workspaceRouter({dataDir,demoAccounts=process.env.DEMO_ACCOUNTS=
     ];
     for(const [dienst,titel,status,offset,locatie,workerId] of examples){
       const id=crypto.randomUUID(),t=now();
-      run('INSERT INTO opdrachten(id,klant_id,klant_naam,dienst,titel,locatie,omschrijving,status,datum,medewerker_id,risicos,materialen,werkvergunning,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',id,'klant-demo','Voorbeeldklant (demo)',dienst,titel,locatie,`Demonstratieopdracht: ${titel}. Geen echte klantgegevens.`,status,demoDate(offset),workerId,status==='voorbereid'?'Risicoanalyse vereist in de praktijk; demo-inhoud':'',status==='voorbereid'?'Materieel nog te valideren':'',status==='voorbereid'?'Nog fysiek vrijgeven':'',t,t);
+      run('INSERT INTO opdrachten(id,klant_id,klant_naam,dienst,titel,locatie,omschrijving,status,datum,medewerker_id,risicos,materialen,werkvergunning,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',id,'noordchem','NoordChem B.V.',dienst,titel,locatie,`Demonstratieopdracht: ${titel}. Fictieve klant, geen echte klantgegevens.`,status,demoDate(offset),workerId,status==='voorbereid'?'Risicoanalyse vereist in de praktijk; demo-inhoud':'',status==='voorbereid'?'Materieel nog te valideren':'',status==='voorbereid'?'Nog fysiek vrijgeven':'',t,t);
     }
   }
   if(demoAccounts&&demoUserExists&&!q('SELECT id FROM middelen LIMIT 1')){
@@ -80,11 +101,31 @@ export function workspaceRouter({dataDir,demoAccounts=process.env.DEMO_ACCOUNTS=
       const d=new Date();d.setUTCDate(d.getUTCDate()+dagen);const t=now();run('INSERT INTO middelen(id,code,naam,soort,keuring_tot,status,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)',crypto.randomUUID(),code,naam,soort,d.toISOString().slice(0,10),status,t,t);
     }
   }
-  if(demoAccounts&&demoUserExists&&!q('SELECT id FROM klanten LIMIT 1'))run('INSERT INTO klanten(id,naam,contact,created_at) VALUES(?,?,?,?)','klant-demo','Voorbeeldklant (demo)','',now());
   const router=express.Router();
   router.use(express.json({limit:'100kb'}));
   const limit=new Map();
   function userView(u){return {id:u.id,naam:u.naam,email:u.email,rol:u.rol,klantId:u.klant_id};}
+  function sessieGebruiker(req){
+    const token=/^Bearer (.+)$/.exec(req.headers.authorization||'')?.[1]||leesCookie(req);
+    if(!token)return null;
+    const u=q('SELECT g.* FROM sessies s JOIN gebruikers g ON g.id=s.gebruiker_id WHERE s.token_hash=? AND s.vervalt>? AND g.actief=1',hashToken(token),now());
+    return u?{user:u,token}:null;
+  }
+  router.sessieGebruiker=sessieGebruiker;
+  router.gebruikerView=userView;
+  /** Houd de V5-klanttabel in lijn met het klantenbestand (fabriekspaspoorten). */
+  router.syncKlanten=(lijst)=>{
+    if(!Array.isArray(lijst))return;
+    for(const k of lijst){
+      const id=safe(k?.id,70);if(!id||!/^[a-zA-Z0-9_-]+$/.test(id)||!safe(k.naam))continue;
+      const contact=safe(k.contacten?.[0]?.naam);
+      if(q('SELECT id FROM klanten WHERE id=?',id))run('UPDATE klanten SET naam=?,contact=? WHERE id=?',safe(k.naam),contact,id);
+      else run('INSERT INTO klanten(id,naam,contact,created_at) VALUES(?,?,?,?)',id,safe(k.naam),contact,now());
+    }
+  };
+  router.get('/public',(_req,res)=>res.json({demoAccounts,demo:demoAccounts?all("SELECT naam,email,rol,klant_id FROM gebruikers WHERE actief=1 AND email LIKE '%@demo.clearwork.local' ORDER BY rol,naam"):[],wachtwoordHint:demoAccounts&&!process.env.DEMO_PASSWORD?'ClearworkDemo2026!':null}));
+  // Sessiecheck zonder 401: de frontend gebruikt dit om te bepalen of het inlogscherm nodig is.
+  router.get('/sessie',(req,res)=>{const s=sessieGebruiker(req);res.json({user:s?{...userView(s.user),klantNaam:s.user.klant_id?q('SELECT naam FROM klanten WHERE id=?',s.user.klant_id)?.naam||null:null}:null});});
   router.post('/login',(req,res)=>{
     const ip=req.ip||'unknown';let limiter=limit.get(ip)||{count:0,since:Date.now()};
     if(Date.now()-limiter.since>15*60*1000){limiter={count:0,since:Date.now()};limit.delete(ip);}
@@ -96,13 +137,13 @@ export function workspaceRouter({dataDir,demoAccounts=process.env.DEMO_ACCOUNTS=
     if(!u||!crypto.timingSafeEqual(Buffer.from(actual,'hex'),Buffer.from(expected,'hex'))){limiter.count++;limit.set(ip,limiter);return fail(res,401,'Inloggegevens ongeldig');}
     limit.delete(ip);const token=crypto.randomBytes(32).toString('base64url'),vervalt=new Date(Date.now()+8*3600e3).toISOString();
     run('INSERT INTO sessies(token_hash,gebruiker_id,vervalt) VALUES(?,?,?)',hashToken(token),u.id,vervalt);
-    audit(u.id,'LOGIN',null);return res.json({token,user:userView(u),vervalt});
+    audit(u.id,'LOGIN',null);res.set('Set-Cookie',cookieHeader(req,token,8*3600));return res.json({token,user:userView(u),vervalt});
   });
   router.use((req,res,next)=>{
-    const token=/^Bearer (.+)$/.exec(req.headers.authorization||'')?.[1];
-    if(!token)return fail(res,401,'Inloggen vereist');
-    const u=q('SELECT g.* FROM sessies s JOIN gebruikers g ON g.id=s.gebruiker_id WHERE s.token_hash=? AND s.vervalt>? AND g.actief=1',hashToken(token),now());
-    if(!u)return fail(res,401,'Sessie verlopen');req.user=u;req.token=token;next();
+    const hasToken=/^Bearer (.+)$/.test(req.headers.authorization||'')||Boolean(leesCookie(req));
+    if(!hasToken)return fail(res,401,'Inloggen vereist');
+    const s=sessieGebruiker(req);
+    if(!s)return fail(res,401,'Sessie verlopen');req.user=s.user;req.token=s.token;next();
   });
   const roles=(...allowed)=>(req,res,next)=>allowed.includes(req.user.rol)?next():fail(res,403,'Geen toegang voor deze rol');
   function access(req,o){return magOpdrachtLezen(req.user.rol,req.user.id,req.user.klant_id,o);}
@@ -118,9 +159,9 @@ export function workspaceRouter({dataDir,demoAccounts=process.env.DEMO_ACCOUNTS=
     return active.map(o=>({...o,asset_ids:all('SELECT middel_id FROM opdracht_middelen WHERE opdracht_id=?',o.id).map(x=>x.middel_id)}));
   }
   function checkPlanning(o,datum,medewerker,assetIds){return conflicts(o.id,datum,medewerker,listPlanning(),all('SELECT * FROM middelen'),assetIds);}
-  router.post('/logout',(req,res)=>{run('DELETE FROM sessies WHERE token_hash=?',hashToken(req.token));res.json({ok:true});});
-  router.get('/me',(req,res)=>res.json({user:userView(req.user)}));
-  router.get('/features',(req,res)=>res.json({version:'5.0',legacyDemoEnabled:process.env.WORKSPACE_ONLY!=='1',demoAccounts,modules:['planning','middelen','werkbonnen','dossiers','notities','rapportage']}));
+  router.post('/logout',(req,res)=>{run('DELETE FROM sessies WHERE token_hash=?',hashToken(req.token));res.set('Set-Cookie',cookieHeader(req,'',0));res.json({ok:true});});
+  router.get('/me',(req,res)=>res.json({user:{...userView(req.user),klantNaam:req.user.klant_id?q('SELECT naam FROM klanten WHERE id=?',req.user.klant_id)?.naam||null:null}}));
+  router.get('/features',(req,res)=>res.json({version:'6.0',legacyDemoEnabled:process.env.WORKSPACE_ONLY!=='1',demoAccounts,modules:['planning','middelen','werkbonnen','dossiers','notities','rapportage']}));
   router.get('/services',(_req,res)=>res.json(SERVICES));
   router.get('/users',roles('binnendienst','werkvoorbereiding','management'),(_req,res)=>res.json(all("SELECT id,naam,rol,klant_id FROM gebruikers WHERE actief=1 AND rol='buitendienst' ORDER BY naam")));
   router.get('/team',roles('binnendienst','werkvoorbereiding','management'),(_req,res)=>res.json(all("SELECT id,naam,email,rol,klant_id FROM gebruikers WHERE actief=1 ORDER BY rol,naam")));

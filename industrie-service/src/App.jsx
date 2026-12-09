@@ -3,6 +3,9 @@ import { useGedeeldeState, uploadFoto, uploadBijlage, aiIntake, aiRapport } from
 import CommandCenter from "./CommandCenter.jsx";
 import ComplianceCenter from "./ComplianceCenter.jsx";
 import { DIENSTEN, VERHUUR_CATEGORIEEN } from "./services.js";
+import { KLANTEN_SEED, paspoortScore, paspoortVoorvul, zoekKlant, klantMatch } from "./klanten.js";
+import { PaspoortWeergave, Klantenbestand } from "./Paspoort.jsx";
+import { ROL_NAAM, initialen } from "./auth.js";
 import {
   Phone, AlertTriangle, Truck, HardHat, FileText, Download, Camera, CheckCircle2,
   Clock, CalendarDays, MapPin, ShieldCheck, Wrench, Users, Activity, ChevronRight,
@@ -65,11 +68,21 @@ const ADVIEZEN = [
   { titel: "Afvoer combineren met rioolbeurt", tag: "Besparing", tekst: "Sedimentafvoer van TK-101 laten meeliften met de periodieke beurt van RIO-N scheelt een transportbeweging — indicatief € 1.400 per jaar." },
 ];
 
-const PASPOORT_PRODUCTEN = [
-  { naam: "Natronloog 50% (NaOH)", asn: "ASN 0854-NL-26", status: "geregeld" },
-  { naam: "Koelwaterslib", asn: "ASN 0712-NL-26", status: "geregeld" },
-  { naam: "Zwavelhoudende slurry", asn: "Analyse loopt — verwacht 5 aug", status: "loopt" },
-];
+// Het actuele klantenbestand (wordt door AppKern bij elke render bijgewerkt).
+let KLANTEN_ACTUEEL = KLANTEN_SEED;
+function klantVanForm(f) {
+  return (f.klantId && KLANTEN_ACTUEEL.find((k) => k.id === f.klantId)) || (f.bekendeKlant === "ja" ? zoekKlant(f.fabriek, KLANTEN_ACTUEEL) : null);
+}
+function productenVoor(f) {
+  const k = klantVanForm(f);
+  if (!k?.producten?.length) return PRODUCTEN;
+  return [...k.producten.map((p) => ({ naam: p.naam, asn: p.asn || null, asnStatus: p.status, msds: p.msds, agressief: p.agressief })), PRODUCTEN[PRODUCTEN.length - 1]];
+}
+function assetsVoor(f) {
+  const k = klantVanForm(f);
+  return k?.installaties?.length ? k.installaties : ASSETS;
+}
+
 
 const CERTIFICATEN = [
   { naam: "VCA / persoonscertificaten", geldig: "Controleer het actuele certificaat per medewerker" },
@@ -326,8 +339,30 @@ const START_AANVRAGEN = [
     uren: 8, manuren: 24,
     blokkades: ["Afvalstroomnummer nog niet geregeld — analyse loopt tot 5 aug", "Vrijgavemeting niet belegd"],
     aandacht: ["Nieuwe klant: fabriekspaspoort nog niet compleet (40%)"],
-    contact: "M. Aluko", tel: "06 44 22 11 09", besloten: true, atex: false, paspoort: false,
+    contact: "R. de Wit", tel: "06 31 22 44 10", besloten: true, atex: true, paspoort: true,
     locatie: "Delta Coatings — Hal A",
+  },
+  {
+    nr: "AV-2026-0336", type: "gepland", klant: "Eemsport Chemicals", asset: "RIO-N", status: "nieuw",
+    titel: "Rioolputten 3 t/m 7 reinigen", binnen: "gisteren 15:40",
+    werk: "Riool- en putreiniging", product: "Slib uit rioolputten", asn: "Niet geregeld",
+    crew: [{ rol: "Machinist", vast: true }, { rol: "Spuiter / slangman", vast: true }],
+    middelen: ["Combiwagen + slangenset", "Rioolcamera"],
+    uren: 8, manuren: 16,
+    blokkades: ["Afvalstroomnummer slib nog niet geregeld"],
+    aandacht: ["ISPS-havenpas 48 uur vooraf aanvragen", "Reddingsvest binnen 2 m van de kade"],
+    contact: "P. Hendriks", tel: "06 41 22 87 90", besloten: false, atex: false, paspoort: true,
+    locatie: "Eemshaven — Poort Kade Oost",
+  },
+  {
+    nr: "AV-2026-0338", type: "gepland", klant: "Zoutkust Minerals B.V.", asset: "FLT-11", status: "nieuw",
+    titel: "Filterslangen doekenfilter droger wisselen", binnen: "gisteren 10:02",
+    werk: "Filtertechniek", product: "Zoutstof / filterkoek", asn: "ASN 0920-NL-26 ✓",
+    crew: [{ rol: "Monteur filtertechniek", vast: true }, { rol: "Monteur", vast: true }, { rol: "Hulpmonteur", vast: false }],
+    middelen: ["Bus met gereedschap", "Hoogwerker", "Big bags"],
+    uren: 9, manuren: 27, blokkades: [], aandacht: ["Droogtoren alleen bij stilstand betreden"],
+    contact: "L. Smit", tel: "06 70 80 90 11", besloten: false, atex: false, paspoort: true,
+    locatie: "Droogtoren — Poort Oost",
   },
 ];
 
@@ -531,7 +566,7 @@ function bonBedrag(b) {
 }
 
 function berekenWerkplan(f) {
-  const prod = PRODUCTEN.find((p) => p.naam === f.product);
+  const prod = productenVoor(f).find((p) => p.naam === f.product);
   const werk = WERKSOORTEN.find((w) => w.id === f.werksoort);
 
   const isReiniging = !werk || werk.soort === "reiniging";
@@ -1433,7 +1468,7 @@ function Website({ naarWizard, naarPortaal, dienVerhuur, startPagina = "home" })
         </div>
       </div>
 
-      <header className="border-b sticky top-0 z-30 bg-white" style={{ borderColor: "#E6E9EB" }}>
+      <header className="border-b bg-white" style={{ borderColor: "#E6E9EB" }}>
         <div className="max-w-5xl mx-auto px-4 py-3 flex items-center gap-3">
           <button onClick={() => setPagina("home")} className="cw-brand-site" title="Industrie Service — home">
             <img src="/industrie-service-logo.png" alt="Industrie Service B.V." />
@@ -1626,14 +1661,6 @@ const LEEG_FORM = {
   goedkeurder: "", goedkeurderTel: "", asset: "",
 };
 
-const PASPOORT_VOORVUL = {
-  bekendeKlant: "ja", fabriek: "NoordChem B.V. — Chemie Park Delfzijl", contact: "J. Veldkamp",
-  afdeling: "Poort 3, melden bij wachtgebouw — afdeling Utilities", werktijden: "07:00–16:00, spoed 24/7",
-  afstand: "25", aarding: "ja", atex: "nee",
-  pbm: ["Helm", "Veiligheidsbril", "Gehoorbescherming", "Veiligheidsschoenen S3", "Lange kleding", "Hi-vis hesje"],
-  veiligheidsfilm: "ja", bedrijfswater: "Put 14B, noordzijde", lossenIntern: "ja",
-  goedkeurder: "J. Veldkamp", goedkeurderTel: "06 12 34 56 78",
-};
 
 const WIZ_STAPPEN = ["Situatie", "Werk & product", "Veiligheid", "Lossen & afvoer"];
 
@@ -1730,13 +1757,15 @@ function formUitAi(f, v) {
   for (const k of tekstVelden) if (v[k]) uit[k] = String(v[k]);
   for (const k of ["gevaren", "pbm"]) if (v[k]?.length) uit[k] = v[k];
   if (v.mode) uit.mode = v.mode;
-  if (!uit.bekendeKlant) uit.bekendeKlant = /noordchem/i.test(v.fabriek || "") ? "ja" : "nee";
-  if (uit.bekendeKlant === "ja") for (const [k, w] of Object.entries(PASPOORT_VOORVUL)) if (!uit[k] || (Array.isArray(uit[k]) && !uit[k].length)) uit[k] = w;
+  const herkend = uit.klantId ? KLANTEN_ACTUEEL.find((k) => k.id === uit.klantId) : zoekKlant(v.fabriek || "", KLANTEN_ACTUEEL);
+  if (!uit.bekendeKlant) uit.bekendeKlant = herkend ? "ja" : "nee";
+  if (uit.bekendeKlant === "ja" && herkend) for (const [k, w] of Object.entries(paspoortVoorvul(herkend))) if (!uit[k] || (Array.isArray(uit[k]) && !uit[k].length)) uit[k] = w;
   return uit;
 }
 
-function Wizard({ startMode, startWerk, terug, dienIn }) {
-  const [f, setF] = useState({ ...LEEG_FORM, mode: startMode || null, werksoort: startWerk || "" });
+function Wizard({ startMode, startWerk, terug, dienIn, klanten = [], eigenKlant = null, startKlant = null }) {
+  const vast = eigenKlant || startKlant;
+  const [f, setF] = useState({ ...LEEG_FORM, ...(vast ? paspoortVoorvul(vast) : {}), mode: startMode || null, werksoort: startWerk || "" });
   const [stap, setStap] = useState(0);
   const [klaar, setKlaar] = useState(false);
   const [nieuwNr, setNieuwNr] = useState(null);
@@ -1761,9 +1790,9 @@ function Wizard({ startMode, startWerk, terug, dienIn }) {
       <header className="border-b bg-white" style={{ borderColor: "#DDE1E4" }}>
         <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
           <button onClick={terug} className="flex items-center gap-1.5 text-sm font-semibold" style={{ color: C.grijs }}>
-            <ChevronLeft size={16} /> Website
+            <ChevronLeft size={16} /> Terug
           </button>
-          <span className="text-sm font-bold" style={{ fontFamily: DISPLAY, color: C.inkt }}>Opdracht aanmelden</span>
+          <span className="text-sm font-bold" style={{ fontFamily: DISPLAY, color: C.inkt }}>Opdracht aanmelden{(eigenKlant || startKlant) ? ` · ${(eigenKlant || startKlant).naam}` : ""}</span>
           <a href="tel:0596634951" className="ml-auto flex items-center gap-1.5 text-xs font-bold rounded-md px-3 py-2 text-white" style={{ background: C.rood }}>
             <Phone size={14} /> 24/7
           </a>
@@ -1797,7 +1826,7 @@ function Wizard({ startMode, startWerk, terug, dienIn }) {
             ) : (
               <>
                 {stap === 0 && <AiIntakePaneel onVul={(v) => setF((o) => formUitAi(o, v))} />}
-                {stap === 0 && <WizStart f={f} zet={zet} vul={() => setF((o) => ({ ...o, ...PASPOORT_VOORVUL }))} />}
+                {stap === 0 && <WizStart f={f} zet={zet} klanten={klanten} eigenKlant={eigenKlant} vul={(k) => setF((o) => ({ ...o, ...paspoortVoorvul(k) }))} />}
                 {stap === 1 && <WizWerk f={f} zet={zet} />}
                 {stap === 2 && <WizVeiligheid f={f} zet={zet} />}
                 {stap === 3 && <WizLossen f={f} zet={zet} />}
@@ -1922,7 +1951,10 @@ function WerkplanPaneel({ wp, compact }) {
   );
 }
 
-function WizStart({ f, zet, vul }) {
+function WizStart({ f, zet, vul, klanten = [], eigenKlant = null }) {
+  const gekozen = f.klantId ? klanten.find((k) => k.id === f.klantId) || eigenKlant : null;
+  const [kiezen, setKiezen] = useState(false);
+  const jaKlik = () => { if (eigenKlant) vul(eigenKlant); else { zet("bekendeKlant", "ja"); setKiezen(true); } };
   return (
     <div>
       <h2 className="text-xl font-bold mb-1" style={{ color: C.inkt, fontFamily: DISPLAY }}>Waar gaat het om?</h2>
@@ -1954,18 +1986,31 @@ function WizStart({ f, zet, vul }) {
         <>
           <Label verplicht>Bent u bekend bij ons?</Label>
           <div className="grid sm:grid-cols-2 gap-2 mb-4">
-            <button onClick={vul} className="rounded-lg border-2 p-3 text-left"
+            <button onClick={jaKlik} className="rounded-lg border-2 p-3 text-left"
               style={{ borderColor: f.bekendeKlant === "ja" ? C.groen : "#CDD3D9", background: f.bekendeKlant === "ja" ? "#E8F5EE" : "#fff" }}>
               <div className="flex items-center gap-2 text-sm font-bold" style={{ color: C.inkt }}><ShieldCheck size={16} style={{ color: C.groen }} /> Ja, wij hebben een fabriekspaspoort</div>
               <div className="text-xs mt-1" style={{ color: C.grijs }}>Aanmeldprocedure, PBM's, aarding en loslocaties worden voorgevuld.</div>
             </button>
-            <button onClick={() => zet("bekendeKlant", "nee")} className="rounded-lg border-2 p-3 text-left"
+            <button onClick={() => { zet("bekendeKlant", "nee"); zet("klantId", ""); setKiezen(false); }} className="rounded-lg border-2 p-3 text-left"
               style={{ borderColor: f.bekendeKlant === "nee" ? C.staalDonker : "#CDD3D9", background: "#fff" }}>
               <div className="flex items-center gap-2 text-sm font-bold" style={{ color: C.inkt }}><Building2 size={16} style={{ color: C.grijs }} /> Nee, nieuwe locatie</div>
               <div className="text-xs mt-1" style={{ color: C.grijs }}>Wij leggen uw gegevens vast als paspoort voor de volgende keer.</div>
             </button>
           </div>
-          {f.bekendeKlant === "ja" && <Hint kleur="groen">Fabriekspaspoort van <b>NoordChem B.V.</b> geladen — 12 velden ingevuld. Controleer alleen wat afwijkt.</Hint>}
+          {f.bekendeKlant === "ja" && !eigenKlant && (kiezen || !gekozen) && (
+            <div className="mb-4">
+              <Label verplicht>Kies het bedrijf uit het klantenbestand</Label>
+              <select value={f.klantId || ""} onChange={(e) => { const k = klanten.find((x) => x.id === e.target.value); if (k) { vul(k); setKiezen(false); } }}
+                className="w-full rounded-md border px-3 py-2.5 text-sm bg-white" style={{ borderColor: "#CDD3D9", color: C.inkt }}>
+                <option value="">— Selecteer bedrijf —</option>
+                {klanten.map((k) => <option key={k.id} value={k.id}>{k.naam}{k.plaats ? ` · ${k.plaats}` : ""} ({paspoortScore(k).pct}% paspoort)</option>)}
+              </select>
+            </div>
+          )}
+          {f.bekendeKlant === "ja" && gekozen && (
+            <Hint kleur="groen">Fabriekspaspoort van <b>{gekozen.naam}</b> geladen — {Object.keys(paspoortVoorvul(gekozen)).length - 2} velden ingevuld ({paspoortScore(gekozen).pct}% compleet). Controleer alleen wat afwijkt.
+              {!eigenKlant && <button onClick={() => setKiezen(true)} className="ml-2 underline font-semibold">Ander bedrijf</button>}</Hint>
+          )}
 
           {f.bekendeKlant && (
             <>
@@ -1990,7 +2035,7 @@ function WizStart({ f, zet, vul }) {
 }
 
 function WizWerk({ f, zet }) {
-  const prod = PRODUCTEN.find((p) => p.naam === f.product);
+  const prod = productenVoor(f).find((p) => p.naam === f.product);
   const [uploadBezig,setUploadBezig] = useState(false);
   const [uploadFout,setUploadFout] = useState('');
   const bijlageToevoegen = async (bestand, soort) => {
@@ -2026,14 +2071,14 @@ function WizWerk({ f, zet }) {
       <Label verplicht>Om welke installatie gaat het?</Label>
       <select value={f.asset} onChange={(e) => zet("asset", e.target.value)} className="w-full rounded-md border px-3 py-2 text-sm mb-4 bg-white" style={{ borderColor: "#CDD3D9", color: C.inkt }}>
         <option value="">— Kies een installatie —</option>
-        {ASSETS.map((a) => <option key={a.id} value={a.id}>{a.id} — {a.naam}</option>)}
+        {assetsVoor(f).map((a) => <option key={a.id} value={a.id}>{a.id} — {a.naam}</option>)}
         <option value="OVERIG">Anders / terrein</option>
       </select>
 
       <Label verplicht>Welk product?</Label>
       <select value={f.product} onChange={(e) => zet("product", e.target.value)} className="w-full rounded-md border px-3 py-2 text-sm mb-3 bg-white" style={{ borderColor: "#CDD3D9", color: C.inkt }}>
         <option value="">— Kies een product —</option>
-        {PRODUCTEN.map((p) => <option key={p.naam} value={p.naam}>{p.naam}</option>)}
+        {productenVoor(f).map((p) => <option key={p.naam} value={p.naam}>{p.naam}</option>)}
       </select>
 
       {prod?.asnStatus === "geregeld" && <Hint kleur="groen"><b>{prod.asn}</b> staat in uw paspoort — afvalstroomnummer vooraf geregeld, MSDS aanwezig.</Hint>}
@@ -2274,20 +2319,19 @@ function Planbord({ dienIn, aanvragen, bonnen, opdrachten, bezetting, reserverin
   ];
   return (
     <div style={{ background: C.beton, minHeight: "100vh" }}>
-      <header className="text-white" style={{ background: C.staalDonker }}>
-        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
-          <div className="text-sm font-bold tracking-tight" style={{ fontFamily: DISPLAY }}>INDUSTRIE<span style={{ color: C.oranje }}>SERVICE</span></div>
-          <span className="text-xs px-2 py-0.5 rounded" style={{ background: C.staal, color: "#9AA3AD" }}>Planbord · intern</span>
-          <span className="ml-auto text-xs" style={{ color: "#9AA3AD" }}>Vandaag {labelDatum(VANDAAG_ISO)}</span>
-        </div>
-        <div className="max-w-6xl mx-auto px-4 flex gap-1 overflow-x-auto">
-          {tabs.map(([id, label, I]) => (
-            <button key={id} onClick={() => setTab(id)} className="flex items-center gap-1.5 px-3 py-2.5 text-sm font-semibold border-b-2 whitespace-nowrap"
-              style={{ borderColor: tab === id ? C.oranje : "transparent", color: tab === id ? "#fff" : "#9AA3AD" }}>
-              <I size={15} /> {label}
-              {id === "aanvragen" && nieuw > 0 && <span className="text-xs font-bold rounded-full px-1.5" style={{ background: C.oranje, color: "#fff" }}>{nieuw}</span>}
-            </button>
-          ))}
+      <header className="cw-module-kop">
+        <div className="cw-module-kop-inner">
+          <div className="cw-kicker">Planbord · intern</div>
+          <h1>Capaciteit & planning</h1>
+          <p>Vandaag {labelDatum(VANDAAG_ISO)} · week {weeknummer(VANDAAG_ISO)}</p>
+          <nav className="cw-module-tabs" aria-label="Planbord">
+            {tabs.map(([id, label, I]) => (
+              <button key={id} onClick={() => setTab(id)} className={tab === id ? "on" : ""} aria-current={tab === id ? "page" : undefined}>
+                <I size={15} /> {label}
+                {id === "aanvragen" && nieuw > 0 && <b>{nieuw}</b>}
+              </button>
+            ))}
+          </nav>
         </div>
       </header>
       <main className="max-w-6xl mx-auto px-4 py-5">
@@ -4077,7 +4121,7 @@ function Balk({ terug, titel, sub, rechts }) {
   );
 }
 
-function WerkbonApp({ bonnen, opdrachten, startBon, tekenBon, tekenWeekstaat, rondDagAf, offline, zetOffline }) {
+function WerkbonApp({ bonnen, opdrachten, startBon, tekenBon, tekenWeekstaat, rondDagAf, gebruiker, syncStatus }) {
   const [bonNr, setBonNr] = useState(null);
   const [wsKeuze, setWsKeuze] = useState(null);   // { opdracht, weekStart, bonnen }
   const [scherm, setScherm] = useState("vandaag");
@@ -4107,7 +4151,9 @@ function WerkbonApp({ bonnen, opdrachten, startBon, tekenBon, tekenWeekstaat, ro
   });
 
   const voegFotoToe = async (soort, bestand) => {
-    const url = await uploadFoto(bestand, { bon: bonNr, soort });
+    let url;
+    try { url = await uploadFoto(bestand, { bon: bonNr, soort }); }
+    catch (e) { alert(e.message); return; }
     if (soort === "voor") { setFotoVoorUrls((o) => [...o, url]); setFotosVoor((n) => n + 1); }
     else { setFotoNaUrls((o) => [...o, url]); setFotosNa((n) => n + 1); }
   };
@@ -4115,20 +4161,17 @@ function WerkbonApp({ bonnen, opdrachten, startBon, tekenBon, tekenWeekstaat, ro
   const teDoen = bonnen.filter((b) => ["gepland", "uitvoering"].includes(b.status));
 
   return (
-    <div className="min-h-screen flex flex-col items-center" style={{ background: "#0E1216" }}>
-      <div className="hidden md:flex items-center gap-3 px-4 py-4 text-white w-full" style={{ maxWidth: "28rem" }}>
-        <div className="text-sm font-bold tracking-tight" style={{ fontFamily: DISPLAY }}>INDUSTRIE<span style={{ color: C.oranje }}>SERVICE</span></div>
-        <span className="text-xs px-2 py-0.5 rounded" style={{ background: C.staal, color: "#9AA3AD" }}>Werkbon-app</span>
-        <button onClick={() => zetOffline(!offline)} className="ml-auto flex items-center gap-1.5 text-xs font-semibold rounded-md px-2.5 py-1.5"
-          style={{ background: C.staal, color: offline ? C.amber : "#9AA3AD" }}>
-          {offline ? <WifiOff size={13} /> : <Cloud size={13} />} {offline ? "Offline" : "Online"}
-        </button>
+    <div className="cw-werkbon-stage">
+      <div className="cw-werkbon-intro">
+        <span className="cw-kicker">Field operations</span>
+        <h1>Werkbon-app</h1>
+        <p>LMRA, uren, foto's en digitale handtekening — direct zichtbaar voor planning en klant.</p>
       </div>
 
-      <div className="w-full overflow-hidden md:rounded-3xl md:mb-8 md:border-8" style={{ maxWidth: "28rem", background: C.beton, minHeight: "100vh", borderColor: "#000" }}>
+      <div className="cw-werkbon-device">
         {scherm === "vandaag" && (
           <div>
-            <Balk titel="Vandaag" sub="M. de Boer · ploeg 1" rechts={offline ? <WifiOff size={18} style={{ color: C.amber }} /> : <Cloud size={18} className="opacity-50" />} />
+            <Balk titel="Vandaag" sub={`${gebruiker?.naam || "Ploeg"} · ${labelKort(VANDAAG_ISO)}`} rechts={<Cloud size={18} className={syncStatus === "live" ? "opacity-60" : ""} style={{ color: syncStatus === "live" ? undefined : C.amber }} />} />
             <div className="p-4">
               <div className="text-xs font-semibold uppercase tracking-wide mb-3" style={{ color: C.grijs }}>Uw bonnen · {teDoen.length}</div>
               {teDoen.map((b) => (
@@ -4178,10 +4221,9 @@ function WerkbonApp({ bonnen, opdrachten, startBon, tekenBon, tekenWeekstaat, ro
                   })}
                 </>
               )}
-              {offline && (
-                <div className="rounded-lg border px-3.5 py-3 text-sm flex items-start gap-2.5" style={{ background: "#FBF7EA", borderColor: "#EAD9A6", color: "#6E5309" }}>
-                  <WifiOff size={16} className="mt-0.5 shrink-0" />
-                  <div>Geen dekking op het terrein. De app werkt door — alles synchroniseert zodra er bereik is.</div>
+              {teDoen.length === 0 && openWeekstaten.length === 0 && (
+                <div className="rounded-xl border bg-white p-5 text-center text-sm" style={{ borderColor: "#DDE1E4", color: C.grijs }}>
+                  <CheckCircle2 size={22} className="mx-auto mb-2" style={{ color: C.groen }} />Geen openstaande werkbonnen. Nieuwe opdrachten verschijnen hier zodra planning ze inplant.
                 </div>
               )}
             </div>
@@ -4287,7 +4329,7 @@ function WerkbonApp({ bonnen, opdrachten, startBon, tekenBon, tekenWeekstaat, ro
         )}
 
         {scherm === "klaar" && bon && (
-          <AppKlaar bon={bon} staat={staat} offline={offline} opnieuw={reset} herstel={() => zetOffline(false)} />
+          <AppKlaar bon={bon} staat={staat} syncStatus={syncStatus} opnieuw={reset} />
         )}
       </div>
     </div>
@@ -4608,8 +4650,8 @@ function AppWeekKlaar({ weekstaat, opnieuw }) {
   );
 }
 
-function AppKlaar({ bon, staat, offline, opnieuw, herstel }) {
-  const gesynct = !offline;
+function AppKlaar({ bon, staat, syncStatus, opnieuw }) {
+  const gesynct = syncStatus !== "fout";
   return (
     <div>
       <div className="px-4 py-3 flex items-center gap-2.5 text-white" style={{ background: C.groenDiep }}>
@@ -4634,15 +4676,13 @@ function AppKlaar({ bon, staat, offline, opnieuw, herstel }) {
           ))}
         </div>
         {!gesynct ? (
-          <div className="rounded-lg border px-3.5 py-3 text-sm mb-3 flex items-start gap-2.5" style={{ background: "#FBF7EA", borderColor: "#EAD9A6", color: "#6E5309" }}>
-            <WifiOff size={16} className="mt-0.5 shrink-0" />
-            <div className="flex-1"><b>Wacht op verbinding.</b> Alles staat veilig op het toestel.
-              <button onClick={herstel} className="block mt-2 text-xs font-bold underline">Nu proberen te synchroniseren</button>
-            </div>
+          <div className="rounded-lg border px-3.5 py-3 text-sm mb-3 flex items-start gap-2.5" style={{ background: "#FBEAE8", borderColor: "#F0C4BF", color: C.roodDiep }}>
+            <AlertTriangle size={16} className="mt-0.5 shrink-0" />
+            <div className="flex-1"><b>Niet opgeslagen.</b> De server was niet bereikbaar; controleer de verbinding en rond de werkbon opnieuw af.</div>
           </div>
         ) : (
           <div className="rounded-lg px-3.5 py-3 text-sm mb-3 flex items-center gap-2.5" style={{ background: "#E8F5EE", color: C.groenDiep }}>
-            <Cloud size={16} /> Gesynchroniseerd — planning kan de factuur versturen.
+            <Cloud size={16} /> Opgeslagen — planning ziet de bon direct en kan factureren.
           </div>
         )}
         <GroteKnop icoon={FileText} onClick={() => downloadOpleverrapport(bon)}>Opleverrapport openen (PDF)</GroteKnop>
@@ -4654,62 +4694,68 @@ function AppKlaar({ bon, staat, offline, opnieuw, herstel }) {
 
 /* ================= 5. KLANTPORTAAL ================= */
 
-function Portaal({ bonnen, opdrachten, terug }) {
+function Portaal({ klant, klanten = [], kiesKlant, bonnen, opdrachten, aanvragen = [], terug, gebruiker, zetKlant, nieuweAanvraag }) {
   const [pagina, setPagina] = useState("dashboard");
   const [assetOpen, setAssetOpen] = useState(false);
   const [bonOpen, setBonOpen] = useState(null);
-  const nav = [["dashboard", "Dashboard", Activity], ["opdrachten", "Opdrachten", Briefcase], ["installaties", "Installaties", Factory], ["werkbonnen", "Werkbonnen", ClipboardCheck], ["paspoort", "Fabriekspaspoort", ShieldCheck], ["facturen", "Facturen", Receipt]];
-  const klantBonnen = bonnen.filter((b) => b.klant === "NoordChem B.V.");
+  const nav = [["dashboard", "Dashboard", Activity], ["aanvragen", "Aanvragen", Inbox], ["opdrachten", "Opdrachten", Briefcase], ["installaties", "Installaties", Factory], ["werkbonnen", "Werkbonnen", ClipboardCheck], ["paspoort", "Fabriekspaspoort", ShieldCheck], ["facturen", "Facturen", Receipt]];
+  if (!klant) return <main className="cw-page"><div className="kb-leeg groot">Dit account is nog niet gekoppeld aan een bedrijf in het klantenbestand. Neem contact op met Industrie Service.</div></main>;
+  const van = (x) => klantMatch(x.klant, klant);
+  const klantBonnen = bonnen.filter(van);
+  const klantOpdrachten = opdrachten.filter(van);
+  const klantAanvragen = aanvragen.filter(van);
+  const score = paspoortScore(klant);
+  const isKlant = gebruiker?.rol === "klant";
 
   return (
-    <div className="min-h-screen flex" style={{ background: C.beton }}>
-      <aside className="hidden md:flex flex-col w-56 shrink-0 text-white" style={{ background: C.staalDonker }}>
-        <div className="px-4 py-4 border-b" style={{ borderColor: C.staalLijn }}>
-          <div className="text-base font-bold tracking-tight leading-tight" style={{ fontFamily: DISPLAY }}>INDUSTRIE<span style={{ color: C.oranje }}>SERVICE</span></div>
-          <div className="text-xs opacity-60 mt-0.5">Klantportaal</div>
+    <div className="pt-portaal">
+      <aside className="pt-side">
+        <div className="pt-side-kop">
+          <span className="kb-logo" style={{ background: klant.kleur || C.groen }}>{klant.naam.replace(/[^A-Za-z ]/g, "").split(" ").filter(Boolean).map((w) => w[0]).join("").slice(0, 2)}</span>
+          <div><b>{klant.naam}</b><small>{klant.locatie || "Klantportaal"}</small></div>
         </div>
-        <nav className="flex-1 py-3">
+        {!isKlant && kiesKlant && (
+          <label className="pt-wissel"><span>Bekijk portaal als</span>
+            <select value={klant.id} onChange={(e) => { kiesKlant(e.target.value); setAssetOpen(false); }}>{klanten.map((k) => <option key={k.id} value={k.id}>{k.naam}</option>)}</select>
+          </label>
+        )}
+        <nav className="pt-nav" aria-label="Klantportaal">
           {nav.map(([id, label, I]) => (
-            <button key={id} onClick={() => { setPagina(id); setAssetOpen(false); }} className="w-full flex items-center gap-3 px-4 py-2.5 text-sm font-medium"
-              style={{ color: pagina === id ? "#fff" : "#9AA3AD", background: pagina === id ? C.staal : "transparent", borderLeft: `3px solid ${pagina === id ? C.oranje : "transparent"}` }}>
+            <button key={id} onClick={() => { setPagina(id); setAssetOpen(false); }} className={pagina === id ? "on" : ""} aria-current={pagina === id ? "page" : undefined}>
               <I size={16} /> {label}
+              {id === "paspoort" && <em className={score.pct >= 80 ? "ok" : "let"}>{score.pct}%</em>}
+              {id === "aanvragen" && klantAanvragen.filter((a) => a.status === "nieuw").length > 0 && <em className="let">{klantAanvragen.filter((a) => a.status === "nieuw").length}</em>}
             </button>
           ))}
         </nav>
-        <div className="px-4 py-4 border-t text-xs" style={{ borderColor: C.staalLijn, color: "#7A8490" }}>
-          <div className="font-semibold text-white opacity-80">NoordChem B.V.</div>
-          <div>Chemie Park Delfzijl</div>
-          <button onClick={terug} className="mt-3 underline">Naar de website</button>
+        <div className="pt-side-voet">
+          <button className="cw-btn-primary" onClick={() => nieuweAanvraag("gepland")}><Plus size={15} /> Nieuwe aanvraag</button>
+          <a href="tel:0596634951" className="pt-spoed"><Phone size={14} /> Spoed 24/7 · 0596 634 951</a>
+          {terug && <button onClick={terug} className="pt-link">Naar de website</button>}
         </div>
       </aside>
 
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="sticky top-0 z-30 flex items-center gap-3 px-4 md:px-6 py-3 border-b bg-white" style={{ borderColor: "#DDE1E4" }}>
-          <div className="md:hidden text-sm font-bold" style={{ fontFamily: DISPLAY, color: C.staalDonker }}>INDUSTRIE<span style={{ color: C.oranje }}>SERVICE</span></div>
-          <div className="hidden md:block text-sm font-semibold" style={{ color: C.inkt }}>{assetOpen ? "Installatie TK-101" : nav.find(([id]) => id === pagina)?.[1]}</div>
-          <div className="ml-auto flex items-center gap-2">
-            <a href="tel:0596634951" className="flex items-center gap-1.5 text-xs font-bold rounded-md px-3 py-2 text-white" style={{ background: C.rood }}><Phone size={14} /> SPOED 24/7</a>
-            <div className="hidden sm:flex items-center gap-2 pl-2 border-l" style={{ borderColor: "#E6E9EB" }}>
-              <div className="w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold text-white" style={{ background: C.staal }}>JV</div>
-              <div className="text-xs leading-tight"><div className="font-semibold" style={{ color: C.inkt }}>J. Veldkamp</div><div style={{ color: C.grijs }}>Maintenance Engineer</div></div>
-            </div>
-          </div>
-        </header>
-
-        <div className="md:hidden flex gap-1.5 overflow-x-auto px-4 py-2.5 bg-white border-b" style={{ borderColor: "#DDE1E4" }}>
+      <div className="pt-main">
+        <div className="pt-mobiel-nav">
           {nav.map(([id, label]) => (
-            <button key={id} onClick={() => { setPagina(id); setAssetOpen(false); }} className="whitespace-nowrap text-xs font-semibold rounded-full px-3 py-1.5"
-              style={{ background: pagina === id ? C.staalDonker : "#EEF0F2", color: pagina === id ? "#fff" : C.grijs }}>{label}</button>
+            <button key={id} onClick={() => { setPagina(id); setAssetOpen(false); }} className={pagina === id ? "on" : ""}>{label}</button>
           ))}
         </div>
-
-        <main className="flex-1 px-4 md:px-6 py-5 w-full mx-auto" style={{ maxWidth: "64rem" }}>
-          {pagina === "dashboard" && <PortDashboard bonnen={klantBonnen} openAsset={() => { setPagina("installaties"); setAssetOpen(true); }} openBon={setBonOpen} />}
-          {pagina === "opdrachten" && <PortOpdrachten opdrachten={opdrachten.filter((o) => o.klant === "NoordChem B.V.")} bonnen={klantBonnen} openBon={setBonOpen} />}
-          {pagina === "installaties" && !assetOpen && <PortInstallaties openAsset={() => setAssetOpen(true)} />}
+        <main className="pt-inhoud">
+          <div className="pt-kop">
+            <div>
+              <div className="cw-kicker">Klantportaal · {klant.naam}</div>
+              <h1>{assetOpen ? "Installatie TK-101" : nav.find(([id]) => id === pagina)?.[1]}</h1>
+            </div>
+            <button className="cw-btn-primary pt-kop-actie" onClick={() => nieuweAanvraag("spoed")} style={{ background: C.rood }}><AlertTriangle size={15} /> Spoedmelding</button>
+          </div>
+          {pagina === "dashboard" && <PortDashboard klant={klant} aanvragen={klantAanvragen} bonnen={klantBonnen} openAsset={() => { setPagina("installaties"); setAssetOpen(true); }} openBon={setBonOpen} naarPaspoort={() => setPagina("paspoort")} />}
+          {pagina === "aanvragen" && <PortAanvragen aanvragen={klantAanvragen} nieuweAanvraag={nieuweAanvraag} />}
+          {pagina === "opdrachten" && <PortOpdrachten opdrachten={klantOpdrachten} bonnen={klantBonnen} openBon={setBonOpen} />}
+          {pagina === "installaties" && !assetOpen && <PortInstallaties installaties={klant.installaties || []} openAsset={() => setAssetOpen(true)} />}
           {pagina === "installaties" && assetOpen && <PortAsset bonnen={klantBonnen} terug={() => setAssetOpen(false)} openBon={setBonOpen} />}
           {pagina === "werkbonnen" && <PortWerkbonnen bonnen={klantBonnen} openBon={setBonOpen} />}
-          {pagina === "paspoort" && <PortPaspoort />}
+          {pagina === "paspoort" && <PortPaspoort klant={klant} opslaan={zetKlant} />}
           {pagina === "facturen" && <PortFacturen bonnen={klantBonnen} />}
         </main>
       </div>
@@ -4719,16 +4765,55 @@ function Portaal({ bonnen, opdrachten, terug }) {
   );
 }
 
-function PortDashboard({ bonnen, openAsset, openBon }) {
+const AANVRAAG_STATUS = { nieuw: ["Ontvangen", C.amber], ingepland: ["Ingepland", C.blauw], afgewezen: ["Afgewezen", C.rood], contact: ["Wij nemen contact op", C.blauw] };
+function PortAanvragen({ aanvragen, nieuweAanvraag }) {
+  return (
+    <div>
+      <p className="text-sm mb-4" style={{ color: C.grijs }}>Alle aanvragen die u of uw collega's hebben ingediend, met de actuele status bij onze planning.</p>
+      {aanvragen.length === 0 && (
+        <div className="kb-leeg groot">Nog geen aanvragen. <button className="underline font-semibold" onClick={() => nieuweAanvraag("gepland")}>Dien uw eerste aanvraag in</button>.</div>
+      )}
+      <div className="flex flex-col gap-2">
+        {aanvragen.map((a) => {
+          const [label, kleur] = AANVRAAG_STATUS[a.status] || [a.status, C.grijs];
+          return (
+            <div key={a.nr} className="bg-white border rounded-xl px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-1.5" style={{ borderColor: "#E5E9E9" }}>
+              <span className="text-xs font-bold tracking-wider" style={{ fontFamily: MONO, color: a.type === "spoed" ? C.rood : C.staal }}>{a.nr}</span>
+              <div className="flex-1" style={{ minWidth: "12rem" }}>
+                <div className="text-sm font-semibold" style={{ color: C.inkt }}>{a.titel}</div>
+                <div className="text-xs" style={{ color: C.grijs }}>{[a.locatie, a.datumWens && `wens: ${a.datumWens}`, a.contact].filter(Boolean).join(" · ")}</div>
+              </div>
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold rounded-full px-2.5 py-1" style={{ color: kleur, background: `${kleur}17` }}><span className="w-1.5 h-1.5 rounded-full" style={{ background: kleur }} /> {label}</span>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function PortDashboard({ klant, aanvragen = [], bonnen, openAsset, openBon, naarPaspoort }) {
   const lopend = bonnen.filter((b) => b.status === "uitvoering");
+  const gepland = bonnen.filter((b) => b.status === "gepland" && b.datum && b.datum >= VANDAAG_ISO).sort((a, b) => a.datum.localeCompare(b.datum));
+  const score = paspoortScore(klant);
+  const heeftTk = (klant?.installaties || []).some((a) => a.id === "TK-101");
   return (
     <div>
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Kpi icoon={Activity} label="Lopende werkzaamheden" waarde={lopend.length} sub={lopend[0] ? lopend[0].asset : "Geen actief werk"} />
         <Kpi icoon={Users} label="Monteurs op uw terrein" waarde={lopend.reduce((s, b) => s + b.crew.length, 0)} sub="Nu aanwezig" />
-        <Kpi icoon={Clock} label="Gem. respons spoed" waarde="52 min" sub="Afgelopen 12 maanden" accent={C.groen} />
-        <Kpi icoon={CalendarDays} label="Volgende stop" waarde="4 dagen" sub="R-301 · 4–8 aug" accent={C.blauw} />
+        <Kpi icoon={Inbox} label="Open aanvragen" waarde={aanvragen.filter((a) => a.status === "nieuw").length} sub={`${aanvragen.length} in totaal`} accent={C.amber} />
+        <Kpi icoon={CalendarDays} label="Volgende inzet" waarde={gepland[0] ? labelKort(gepland[0].datum) : "—"} sub={gepland[0] ? `${gepland[0].asset} · ${gepland[0].titel}` : "Niets gepland"} accent={C.blauw} />
       </div>
+
+      {score.pct < 100 && (
+        <button onClick={naarPaspoort} className="w-full text-left mt-4 rounded-xl border p-4 flex items-center gap-4 bg-white" style={{ borderColor: score.pct >= 80 ? "#CBE6D6" : "#F2E0AD" }}>
+          <ShieldCheck size={22} style={{ color: score.pct >= 80 ? C.groen : C.amber, flexShrink: 0 }} />
+          <div className="flex-1"><div className="text-sm font-bold" style={{ color: C.inkt }}>Fabriekspaspoort {score.pct}% compleet</div>
+            <div className="text-xs" style={{ color: C.grijs }}>Nog aanvullen: {score.ontbreekt.slice(0, 4).join(", ")}{score.ontbreekt.length > 4 ? "…" : ""}. Een compleet paspoort betekent snellere inzet bij spoed.</div></div>
+          <ChevronRight size={18} style={{ color: C.grijs }} />
+        </button>
+      )}
 
       {lopend.length > 0 && (
         <>
@@ -4766,10 +4851,13 @@ function PortDashboard({ bonnen, openAsset, openBon }) {
         ))}
       </div>
 
-      <div className="mt-4 rounded-lg p-4 text-sm border" style={{ background: "#FFF7F0", borderColor: "#FFD9BD", color: "#7A3E0E" }}>
-        <div className="flex items-center gap-2 font-semibold mb-1"><Gauge size={15} /> Advies beschikbaar</div>
-        TK-101 vervuilt sneller dan gepland. <button onClick={openAsset} className="underline font-semibold">Bekijk analyse →</button>
-      </div>
+      {bonnen.length === 0 && <div className="kb-leeg groot">Nog geen werkbonnen voor {klant?.naam}</div>}
+      {heeftTk && (
+        <div className="mt-4 rounded-lg p-4 text-sm border" style={{ background: "#FFF8E6", borderColor: "#F2E0AD", color: "#7A5A08" }}>
+          <div className="flex items-center gap-2 font-semibold mb-1"><Gauge size={15} /> Advies beschikbaar</div>
+          TK-101 vervuilt sneller dan gepland. <button onClick={openAsset} className="underline font-semibold">Bekijk analyse →</button>
+        </div>
+      )}
     </div>
   );
 }
@@ -4865,13 +4953,14 @@ function PortOpdrachten({ opdrachten, bonnen, openBon }) {
   );
 }
 
-function PortInstallaties({ openAsset }) {
+function PortInstallaties({ installaties, openAsset }) {
   return (
     <div>
       <SectieTitel>Uw installaties</SectieTitel>
-      <p className="text-xs mb-3" style={{ color: C.grijs, marginTop: "-0.5rem" }}>In deze demo is TK-101 volledig uitgewerkt.</p>
+      <p className="text-xs mb-3" style={{ color: C.grijs, marginTop: "-0.5rem" }}>Installaties uit uw fabriekspaspoort. {installaties.some((a) => a.id === "TK-101") && "TK-101 heeft een volledige analyse."}</p>
+      {installaties.length === 0 && <div className="kb-leeg groot">Nog geen installaties vastgelegd — voeg ze toe in uw fabriekspaspoort.</div>}
       <div className="flex flex-col gap-2">
-        {ASSETS.map((a) => {
+        {installaties.map((a) => {
           const klik = a.id === "TK-101";
           const kleur = a.status === "ok" ? C.groen : a.status === "aandacht" ? C.amber : C.blauw;
           const label = a.status === "ok" ? "In orde" : a.status === "aandacht" ? "Aandacht" : "Stop gepland";
@@ -5109,39 +5198,11 @@ function PortBonModal({ bon, sluit }) {
   );
 }
 
-function PortPaspoort() {
+function PortPaspoort({ klant, opslaan }) {
   return (
     <div>
-      <SectieTitel extra={<span className="text-xs font-semibold" style={{ color: C.groen }}>92% compleet</span>}>Fabriekspaspoort</SectieTitel>
-      <p className="text-sm mb-4" style={{ color: C.grijs, marginTop: "-0.5rem" }}>Eén keer vastleggen, elke klus sneller. Bij een spoedmelding sturen wij deze gegevens automatisch mee.</p>
-      <div className="grid md:grid-cols-2 gap-4">
-        {[
-          { i: Building2, t: "Aanmelden & toegang", r: ["Poort 3 — wachtgebouw, afdeling Utilities", "Werktijden 07:00–16:00 · spoed 24/7", "Wagens tot 25 m van tankput", "Aardingspunten aanwezig ✓"] },
-          { i: ShieldCheck, t: "Veiligheid & PBM", r: ["Helm, bril, gehoor, S3, lange kleding, hi-vis", "Bij NaOH: gelaatsscherm + zuurpak", "ATEX zone 2 rond R-301", "Vrijgavemeting door NoordChem"] },
-          { i: MapPin, t: "Lossen & bedrijfswater", r: ["Bedrijfswater: put 14B, noordzijde", "Intern lossen: kelder Hal 3", "Extern: erkende verwerker, ADR-route"] },
-          { i: PenLine, t: "Goedkeurders", r: ["J. Veldkamp — Maintenance Engineer · 06 12 34 56 78", "R. Kuipers — Wachtchef 24/7 · 06 87 65 43 21"] },
-        ].map((k) => (
-          <div key={k.t} className="bg-white border rounded-lg p-4" style={{ borderColor: "#DDE1E4" }}>
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide mb-3" style={{ color: C.grijs }}><k.i size={14} /> {k.t}</div>
-            <div className="text-sm flex flex-col gap-1.5" style={{ color: C.inkt }}>{k.r.map((r) => <span key={r}>{r}</span>)}</div>
-          </div>
-        ))}
-      </div>
-
-      <SectieTitel>Producten & afvalstroomnummers</SectieTitel>
-      <div className="flex flex-col gap-2">
-        {PASPOORT_PRODUCTEN.map((p) => (
-          <div key={p.naam} className="bg-white border rounded-lg px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-1.5" style={{ borderColor: "#DDE1E4" }}>
-            <FlaskConical size={16} style={{ color: C.staal }} />
-            <span className="text-sm font-medium flex-1" style={{ color: C.inkt, minWidth: "11rem" }}>{p.naam}</span>
-            <span className="text-xs" style={{ fontFamily: MONO, color: C.grijs }}>{p.asn}</span>
-            {p.status === "geregeld"
-              ? <span className="inline-flex items-center gap-1 text-xs font-semibold" style={{ color: C.groen }}><CheckCircle2 size={13} /> Vooraf geregeld</span>
-              : <span className="inline-flex items-center gap-1 text-xs font-semibold" style={{ color: C.amber }}><Clock size={13} /> Analyse loopt</span>}
-          </div>
-        ))}
-      </div>
-      <div className="mt-3"><Hint>Zolang een afvalstroomnummer niet rond is, kan een volle wagen niet elders ingezet worden en lopen de uren door.</Hint></div>
+      <p className="text-sm mb-4" style={{ color: C.grijs }}>Eén keer vastleggen, elke klus sneller. Bij een aanvraag of spoedmelding vullen wij deze gegevens automatisch in, zodat de ploeg met complete papieren aanrijdt.</p>
+      <PaspoortWeergave klant={klant} opslaan={opslaan} />
 
       <SectieTitel>Certificeringen Industrie Service</SectieTitel>
       <div className="grid sm:grid-cols-2 gap-2">
@@ -5149,7 +5210,6 @@ function PortPaspoort() {
           <div key={c.naam} className="bg-white border rounded-lg px-4 py-3 flex items-center gap-3" style={{ borderColor: "#DDE1E4" }}>
             <BadgeCheck size={18} style={{ color: C.groen }} />
             <div className="flex-1"><div className="text-sm font-medium" style={{ color: C.inkt }}>{c.naam}</div><div className="text-xs" style={{ color: C.grijs }}>{c.geldig}</div></div>
-            <Download size={15} style={{ color: C.grijs }} />
           </div>
         ))}
       </div>
@@ -5194,19 +5254,20 @@ const VOOR_NA = [
   { wat: "Administratie werkbonnen", voor: "11 uur/week", na: "3 uur/week", winst: "loonkosten" },
 ];
 
-const ROLNAMEN_DEMO = { klant: "Klant", planning: "Planning", ploeg: "Ploeg", directie: "Directie" };
+const ROLNAMEN_DEMO = { ...ROL_NAAM, planning: "Planning", ploeg: "Ploeg", directie: "Directie", cockpit: "Overzicht", klanten: "Klantenbestand" };
 
 function SyncBadge({ status, aanwezig, wachtend }) {
   const s = {
-    online: { k: C.groen, t: aanwezig > 1 ? `Live · ${aanwezig} online` : "Live" },
-    synchroniseren: { k: C.amber, t: "Synchroniseren…" },
-    offline: { k: C.amber, t: wachtend ? `Offline · ${wachtend} in wachtrij` : "Offline" },
+    live: { k: C.groen, t: aanwezig > 1 ? `Live · ${aanwezig} online` : "Live" },
+    opslaan: { k: C.amber, t: "Opslaan…" },
+    verbinding: { k: C.amber, t: "Verbinding herstellen…" },
+    fout: { k: C.rood, t: "Niet opgeslagen" },
     laden: { k: "#5A6572", t: "Verbinden…" },
   }[status] || { k: "#5A6572", t: status };
   return (
     <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider" style={{ color: s.k }} title="Status van de verbinding met de server">
       <span className="relative flex w-2 h-2">
-        {status === "online" && <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-60" style={{ background: s.k }} />}
+        {status === "live" && <span className="animate-ping absolute inline-flex h-full w-full rounded-full opacity-60" style={{ background: s.k }} />}
         <span className="relative inline-flex rounded-full w-2 h-2" style={{ background: s.k }} />
       </span>
       {s.t}
@@ -5281,7 +5342,7 @@ function AiAnalyse({ kpis, aiActief }) {
   );
 }
 
-function Directie({ bonnen, aanvragen, bezetting, materieel, info }) {
+function Directie({ bonnen, aanvragen, bezetting, materieel, info, klanten }) {
   const [tab, setTab] = useState("rendement");
 
   const gefactureerd = bonnen.filter((b) => b.status === "gefactureerd");
@@ -5314,19 +5375,16 @@ function Directie({ bonnen, aanvragen, bezetting, materieel, info }) {
 
   return (
     <div style={{ background: C.beton, minHeight: "100vh" }}>
-      <header className="text-white" style={{ background: C.staalDonker }}>
-        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
-          <div className="text-sm font-bold tracking-tight" style={{ fontFamily: DISPLAY }}>INDUSTRIE<span style={{ color: C.oranje }}>SERVICE</span></div>
-          <span className="text-xs px-2 py-0.5 rounded" style={{ background: C.staal, color: "#9AA3AD" }}>Directie · intern</span>
-          <span className="ml-auto text-xs" style={{ color: "#9AA3AD" }}>Week 32 · augustus 2026</span>
-        </div>
-        <div className="max-w-6xl mx-auto px-4 flex gap-1 overflow-x-auto">
-          {tabs.map(([id, label, I]) => (
-            <button key={id} onClick={() => setTab(id)} className="flex items-center gap-1.5 px-3 py-2.5 text-sm font-semibold border-b-2 whitespace-nowrap"
-              style={{ borderColor: tab === id ? C.oranje : "transparent", color: tab === id ? "#fff" : "#9AA3AD" }}>
-              <I size={15} /> {label}
-            </button>
-          ))}
+      <header className="cw-module-kop">
+        <div className="cw-module-kop-inner">
+          <div className="cw-kicker">Directie · intern</div>
+          <h1>Rendement & sturing</h1>
+          <p>Week {weeknummer(VANDAAG_ISO)} · {labelDatum(VANDAAG_ISO)}</p>
+          <nav className="cw-module-tabs" aria-label="Directie">
+            {tabs.map(([id, label, I]) => (
+              <button key={id} onClick={() => setTab(id)} className={tab === id ? "on" : ""} aria-current={tab === id ? "page" : undefined}><I size={15} /> {label}</button>
+            ))}
+          </nav>
         </div>
       </header>
 
@@ -5442,11 +5500,7 @@ function Directie({ bonnen, aanvragen, bezetting, materieel, info }) {
 
             <SectieTitel>Contractstatus</SectieTitel>
             <div className="flex flex-col gap-2">
-              {[
-                { k: "NoordChem B.V.", c: "Raamcontract t/m dec 2027", p: 92, s: "groen" },
-                { k: "Delta Coatings", c: "Losse opdrachten — paspoort 40%", p: 40, s: "amber" },
-                { k: "Eemsport", c: "Losse opdrachten — geen paspoort", p: 0, s: "rood" },
-              ].map((x) => (
+              {(klanten || []).map((k) => { const p = paspoortScore(k).pct; return { k: k.naam, c: k.contract || "Geen contract vastgelegd", p, s: p >= 80 ? "groen" : p >= 50 ? "amber" : "rood" }; }).sort((a, b) => b.p - a.p).map((x) => (
                 <div key={x.k} className="bg-white rounded-lg border px-4 py-3 flex flex-wrap items-center gap-x-4 gap-y-2" style={{ borderColor: "#DDE1E4" }}>
                   <div className="flex-1" style={{ minWidth: "12rem" }}>
                     <div className="text-sm font-semibold" style={{ color: C.inkt }}>{x.k}</div>
@@ -5593,42 +5647,93 @@ const START_STATE = {
   medewerkers: START_MEDEWERKERS.map(x=>({...x,afwezigheden:demoMetNieuweDatum(x.afwezigheden||[],['van','tot'])})),
   materieel: START_MATERIEEL.map(x=>({...x,onderhoud:demoMetNieuweDatum(x.onderhoud||[],['van','tot'])})),
   opdrachten: demoMetNieuweDatum(START_OPDRACHTEN,['van','tot']),
+  klanten: KLANTEN_SEED,   // wordt altijd door de server geseed; hier alleen als vorm
 };
-const ROLLEN = ["cockpit", "planning", "ploeg", "compliance", "klant", "directie"];
-function rolUitUrl() {
+const MODULES = {
+  cockpit: ["Overzicht", Layers], planning: ["Planning", CalendarDays], ploeg: ["Werkbonnen", HardHat],
+  compliance: ["Compliance", ShieldCheck], klanten: ["Klanten", Building2], klant: ["Klant & website", Globe], directie: ["Directie", TrendingUp],
+};
+const TOEGANG = {
+  management: ["cockpit", "planning", "ploeg", "compliance", "klanten", "klant", "directie"],
+  binnendienst: ["cockpit", "planning", "ploeg", "compliance", "klanten", "klant"],
+  werkvoorbereiding: ["cockpit", "planning", "ploeg", "compliance", "klanten", "klant"],
+  buitendienst: ["ploeg"],
+  klant: ["klant"],
+};
+const ROLLEN = Object.keys(MODULES);
+function rolUitUrl(toegestaan = ROLLEN) {
   const h = (typeof location !== "undefined" ? location.hash : "").replace(/^#\/?/, "").split("/")[0];
-  return ROLLEN.includes(h) ? h : "cockpit";
+  return toegestaan.includes(h) ? h : toegestaan[0];
 }
 
-export default function App() {
+export default function App({ gebruiker, uitloggen }) {
   const sync = useGedeeldeState(START_STATE);
   if (!sync.state) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ background: C.staalDonker, color: "#9AA3AD", fontFamily: "'Inter', sans-serif" }}>
-        <div className="text-center">
-          <div className="text-lg font-bold text-white" style={{ fontFamily: DISPLAY }}>INDUSTRIE<span style={{ color: C.oranje }}>SERVICE</span></div>
-          <div className="text-xs mt-2">Gegevens laden…</div>
-        </div>
+      <div className="cw-splash">
+        <img src="/clearwork-symbol.svg" alt="" />
+        <span>{sync.fout || "Gegevens laden…"}</span>
       </div>
     );
   }
-  return <AppKern sync={sync} />;
+  return <AppKern sync={sync} gebruiker={gebruiker} uitloggen={uitloggen} />;
 }
 
-function AppKern({ sync }) {
-  const [rol, setRolState] = useState(rolUitUrl);
-  const setRol = (r) => { setRolState(r); if (location.hash !== `#/${r}`) history.replaceState(null, "", `#/${r}`); };
+function GebruikerMenu({ gebruiker, klant, uitloggen, sync, toon }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
   useEffect(() => {
-    const opHash = () => setRolState(rolUitUrl());
+    if (!open) return undefined;
+    const weg = (e) => { if (!ref.current?.contains(e.target)) setOpen(false); };
+    const esc = (e) => { if (e.key === "Escape") setOpen(false); };
+    document.addEventListener("mousedown", weg); document.addEventListener("keydown", esc);
+    return () => { document.removeEventListener("mousedown", weg); document.removeEventListener("keydown", esc); };
+  }, [open]);
+  const sub = gebruiker.rol === "klant" ? (klant?.naam || "Klant") : ROL_NAAM[gebruiker.rol];
+  return (
+    <div className="cw-user" ref={ref}>
+      <button onClick={() => setOpen((x) => !x)} aria-haspopup="menu" aria-expanded={open} aria-label="Gebruikersmenu">
+        <span className="cw-avatar">{initialen(gebruiker.naam)}</span>
+        <span className="cw-user-tekst"><b>{gebruiker.naam.replace(/\s*\(.*\)/, "")}</b><small>{sub}</small></span>
+      </button>
+      {open && (
+        <div className="cw-user-menu" role="menu">
+          <header><b>{gebruiker.naam}</b><small>{gebruiker.email} · {sub}</small></header>
+          <a href="/workspace" role="menuitem"><Briefcase size={16} /> Werkruimte (opdrachtdossiers)</a>
+          {gebruiker.rol === "management" && <a href="/api/export" role="menuitem"><Download size={16} /> Export JSON-back-up</a>}
+          {gebruiker.rol === "management" && (
+            <button role="menuitem" onClick={async () => { setOpen(false); if (confirm("Alle demo-gegevens terugzetten? Dit beïnvloedt alle gebruikers.")) { try { await sync.reset(); toon("Demo opnieuw geïnitialiseerd."); } catch (e) { toon("Reset geweigerd: " + e.message); } } }}><RotateCcw size={16} /> Demo resetten</button>
+          )}
+          <button role="menuitem" className="uit" onClick={uitloggen}><XCircle size={16} /> Uitloggen</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function AppKern({ sync, gebruiker, uitloggen }) {
+  const toegestaan = TOEGANG[gebruiker.rol] || ["klant"];
+  const isKlant = gebruiker.rol === "klant";
+  const [rol, setRolState] = useState(() => rolUitUrl(toegestaan));
+  const setRol = (r) => { if (!toegestaan.includes(r)) r = toegestaan[0]; setRolState(r); window.scrollTo({ top: 0 }); if (location.hash !== `#/${r}`) history.replaceState(null, "", `#/${r}`); };
+  useEffect(() => {
+    if (location.hash !== `#/${rol}`) history.replaceState(null, "", `#/${rol}`);
+    const opHash = () => setRolState(rolUitUrl(toegestaan));
     window.addEventListener("hashchange", opHash);
     return () => window.removeEventListener("hashchange", opHash);
-  }, []);
-  const [klantScherm, setKlantScherm] = useState("website");
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const [klantScherm, setKlantScherm] = useState(isKlant ? "portaal" : "website");
   const [wizardMode, setWizardMode] = useState(null);
   const [wizardWerk, setWizardWerk] = useState("");
+  const [wizardKlant, setWizardKlant] = useState(null);
   const [sitePagina, setSitePagina] = useState("home");
   const [menuOpen, setMenuOpen] = useState(false);
   const { aanvragen, bonnen, bezetting, reserveringen, medewerkers, materieel, opdrachten } = sync.state;
+  const klanten = sync.state.klanten || [];
+  KLANTEN_ACTUEEL = klanten;
+  const eigenKlant = isKlant ? klanten.find((k) => k.id === gebruiker.klantId) || null : null;
+  const [portaalKlantId, setPortaalKlantId] = useState(null);
+  const portaalKlant = eigenKlant || klanten.find((k) => k.id === portaalKlantId) || klanten[0] || null;
   const setAanvragen = (u) => sync.zet("aanvragen", u);
   const setBonnen = (u) => sync.zet("bonnen", u);
   const setBezetting = (u) => sync.zet("bezetting", u);
@@ -5636,11 +5741,10 @@ function AppKern({ sync }) {
   const setMedewerkers = (u) => sync.zet("medewerkers", u);
   const setMaterieel = (u) => sync.zet("materieel", u);
   const setOpdrachten = (u) => sync.zet("opdrachten", u);
-  const offline = sync.status === "offline" || sync.gepauzeerd;
-  const setOffline = (v) => sync.zetPauze(v);
+  const setKlanten = (u) => sync.zet("klanten", u);
+  const zetKlant = (k) => { setKlanten((lijst) => lijst.map((x) => (x.id === k.id ? k : x))); meld(`Fabriekspaspoort ${k.naam} bijgewerkt (${paspoortScore(k).pct}% compleet).`); };
   const [melding, setMelding] = useState(null);
   const [volgNr, setVolgNr] = useState(null);
-  const [beheerOpen, setBeheerOpen] = useState(false);
   const meldTimer = useRef(null);
 
   const toon = (t) => { setMelding(t); clearTimeout(meldTimer.current); meldTimer.current = setTimeout(() => setMelding(null), 6000); };
@@ -5648,16 +5752,17 @@ function AppKern({ sync }) {
 
   // Meldingen van andere apparaten (bv. ploeg tekent een bon terwijl planning meekijkt)
   const laatsteExtern = sync.info.laatsteExtern;
-  useEffect(() => { if (laatsteExtern) toon(`${ROLNAMEN_DEMO[laatsteExtern.rol] || "Elders"}: ${laatsteExtern.tekst}`); }, [laatsteExtern?.id]);
+  useEffect(() => { if (laatsteExtern && !isKlant) toon(`${ROLNAMEN_DEMO[laatsteExtern.rol] || "Elders"} · ${laatsteExtern.tekst}`); }, [laatsteExtern?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const dienIn = (f, wp, extra = {}) => {
-    const hoogste = aanvragen.reduce((m, a) => Math.max(m, Number(String(a.nr).match(/(\d+)$/)?.[1] || 0)), 340);
+    const hoogste = aanvragen.reduce((m, a) => Math.max(m, Number(String(a.nr).match(/(\d+)$/)?.[1] || 0)), Math.max(340, sync.info.hoogsteNr || 0));
     const nr = (f.mode === "spoed" ? `SPOED-${VANDAAG_ISO.slice(0,4)}-` : `AV-${VANDAAG_ISO.slice(0,4)}-`) + String(hoogste+1).padStart(4,'0');
+    const bekend = eigenKlant || (f.klantId && klanten.find((k) => k.id === f.klantId)) || zoekKlant(f.fabriek, klanten);
     const nieuw = {
-      nr, type: f.mode === "spoed" ? "spoed" : "gepland", klant: f.fabriek.split("—")[0].trim(),
+      nr, type: f.mode === "spoed" ? "spoed" : "gepland", klant: bekend ? bekend.naam : f.fabriek.split("—")[0].trim(),
       asset: f.asset || "OVERIG", status: "nieuw", titel: `${wp.werk ? wp.werk.naam : "Werkzaamheden"} ${f.asset || ""}`.trim(),
       binnen: "zojuist", werk: wp.werk ? wp.werk.naam : "Werkzaamheden", product: f.product,
-      asn: PRODUCTEN.find((p) => p.naam === f.product)?.asnStatus === "geregeld" ? `${PRODUCTEN.find((p) => p.naam === f.product).asn} ✓` : (PRODUCTEN.find((p) => p.naam === f.product)?.asn || "Onbekend"),
+      asn: (() => { const p = productenVoor(f).find((x) => x.naam === f.product); return p?.asnStatus === "geregeld" ? `${p.asn} ✓` : (p?.asn || "Onbekend"); })(),
       crew: wp.crew.map((c) => ({ rol: c.rol, vast: c.vast })),
       middelen: wp.middelen.map((m) => m.naam),
       uren: wp.uren, manuren: wp.manuren,
@@ -5676,13 +5781,13 @@ function AppKern({ sync }) {
   };
 
   const dienVerhuur = (f) => {
-    const hoogste = aanvragen.reduce((m,a)=>Math.max(m,Number(String(a.nr).match(/(\d+)$/)?.[1]||0)),340);
+    const hoogste = aanvragen.reduce((m,a)=>Math.max(m,Number(String(a.nr).match(/(\d+)$/)?.[1]||0)),Math.max(340,sync.info.hoogsteNr||0));
     const nr=`VH-${VANDAAG_ISO.slice(0,4)}-${String(hoogste+1).padStart(4,'0')}`;
-    const nieuw={ nr, type:'gepland', dienst:'verhuur', status:'nieuw', klant:f.klant, titel:`Verhuur · ${f.categorie}`, binnen:'zojuist', werk:'Machineverhuur', asset:'VERHUUR', product:'Niet van toepassing', asn:'n.v.t.', crew:[], middelen:[f.categorie], uren:8, manuren:0, blokkades:[], aandacht:['Beschikbaarheid, prijs, voorwaarden en eventueel bedieningscertificaat bevestigen'], contact:f.contact, tel:f.tel||'', email:f.email, locatie:f.opmerking||'Nog vast te stellen', datumWens:f.van, datumTot:f.tot, bediening:f.bediening, transport:f.transport, besloten:false, atex:false, paspoort:false, omschrijving:f.opmerking||''};
+    const nieuw={ nr, type:'gepland', dienst:'verhuur', status:'nieuw', klant:eigenKlant?eigenKlant.naam:f.klant, titel:`Verhuur · ${f.categorie}`, binnen:'zojuist', werk:'Machineverhuur', asset:'VERHUUR', product:'Niet van toepassing', asn:'n.v.t.', crew:[], middelen:[f.categorie], uren:8, manuren:0, blokkades:[], aandacht:['Beschikbaarheid, prijs, voorwaarden en eventueel bedieningscertificaat bevestigen'], contact:f.contact, tel:f.tel||'', email:f.email, locatie:f.opmerking||'Nog vast te stellen', datumWens:f.van, datumTot:f.tot, bediening:f.bediening, transport:f.transport, besloten:false, atex:false, paspoort:false, omschrijving:f.opmerking||''};
     setAanvragen(x=>[nieuw,...x]); meld(`Verhuuraanvraag ${nr} voor ${f.categorie} opgeslagen en zichtbaar in Planning.`);return nr;
   };
-  const startAanvraag = (mode='gepland',werksoort='') => {
-    setWizardMode(mode); setWizardWerk(werksoort||''); setKlantScherm('wizard'); setRol('klant');
+  const startAanvraag = (mode='gepland',werksoort='',klant=null) => {
+    setWizardMode(mode); setWizardWerk(werksoort||''); setWizardKlant(klant); setKlantScherm('wizard'); setRol('klant');
   };
   const openVerhuur = () => { setSitePagina('verhuur');setKlantScherm('website');setRol('klant'); };
 
@@ -5823,42 +5928,50 @@ function AppKern({ sync }) {
     ? { gepland: 1, uitvoering: 2, getekend: 3, gefactureerd: 4 }[volgBon.status]
     : volgAanvraag ? (volgAanvraag.status === "nieuw" ? 0 : 1) : -1;
 
-  const navigatie = [
-    ['cockpit','Overzicht',Layers],['planning','Planning',CalendarDays],['ploeg','Werkbonnen',HardHat],
-    ['compliance','Compliance',ShieldCheck],['klant','Klant & website',Globe],['directie','Directie',TrendingUp]
-  ];
-  const navKnop = ([id,naam,Icon]) => <button key={id} onClick={()=>{setRol(id);setMenuOpen(false)}} className={'cw-nav-item '+(rol===id?'active':'')} aria-current={rol===id?'page':undefined}><Icon size={16}/>{naam}</button>;
+  // Navigatie per rol. Een klant ziet alleen het eigen portaal, de aanvraagwizard en de website.
+  const navigatie = isKlant
+    ? [["portaal", "Mijn portaal", ShieldCheck], ["wizard", "Aanvraag doen", Plus], ["website", "Diensten & verhuur", Globe]]
+    : toegestaan.map((id) => [id, ...MODULES[id]]);
+  const actief = isKlant ? (klantScherm === "wizard" ? "wizard" : klantScherm) : rol;
+  const kies = (id) => {
+    setMenuOpen(false);
+    if (isKlant) { if (id === "wizard") startAanvraag("gepland", "", null); else { setKlantScherm(id); if (id === "website") setSitePagina("home"); window.scrollTo({ top: 0 }); } return; }
+    if (id === "klant") setKlantScherm("website");
+    setRol(id);
+  };
+  const navKnop = ([id, naam, Icon]) => <button key={id} onClick={() => kies(id)} className={"cw-nav-item " + (actief === id ? "active" : "")} aria-current={actief === id ? "page" : undefined}><Icon size={16} />{naam}</button>;
+  const tabbar = navigatie.length > 1 ? navigatie.slice(0, 5) : [];
+  const syncLabel = { live: sync.info.aanwezig > 1 ? `Live · ${sync.info.aanwezig}` : "Live", opslaan: "Opslaan…", verbinding: "Verbinden…", fout: "Niet opgeslagen", laden: "Laden…" }[sync.status] || "Live";
+  const naarPortaal = (k) => { setPortaalKlantId(k.id); setKlantScherm("portaal"); setRol("klant"); };
 
-  return <div className="cw-app" style={{fontFamily:"'Inter',sans-serif"}}>
+  return <div className={"cw-app" + (tabbar.length ? " met-tabbar" : "")} style={{ fontFamily: "'Inter',sans-serif" }}>
     <header className="cw-shell"><div className="cw-nav-wrap">
-      <button className="cw-brand" onClick={()=>setRol('cockpit')} title="Naar Clearwork overzicht">
-        <img className="cw-brand-mark" src="/clearwork-symbol.svg" alt=""/>
-        <div><div className="cw-brand-name">clearwork<span style={{color:'#2d885b'}}>.</span></div><div className="cw-brand-tag">INDUSTRIAL OPERATIONS</div></div>
-        <div className="cw-brand-split"/>
-        <img className="cw-brand-company" src="/industrie-service-logo.png" alt="Industrie Service B.V."/>
+      <button className="cw-brand" onClick={() => kies(navigatie[0][0])} title="Naar start">
+        <img className="cw-brand-mark" src="/clearwork-symbol.svg" alt="" />
+        <div><div className="cw-brand-name">clearwork<span style={{ color: "#2d885b" }}>.</span></div><div className="cw-brand-tag">INDUSTRIAL OPERATIONS</div></div>
+        <div className="cw-brand-split" />
+        <img className="cw-brand-company" src="/industrie-service-logo.png" alt="Industrie Service B.V." />
       </button>
-      <nav className="cw-nav-items" aria-label="Hoofdnavigatie">{navigatie.map(navKnop)}<a className="cw-nav-item cw-workspace-entry" href="/workspace"><Briefcase size={16}/> Werkruimte V5</a></nav>
-      <div className="cw-nav-right"><span className={'cw-sync '+(offline?'offline':'')} title={`${sync.wachtend||0} wachtende synchronisaties`}><i className="cw-sync-dot"/>{offline?'Offline':sync.status==='synchroniseren'?'Synchroniseren':'Live'}</span>
-      <button onClick={()=>setBeheerOpen(x=>!x)} className="cw-icon-btn" title="Beheer en export" aria-label="Beheer"><Settings2 size={17}/></button>
-      <div className="cw-avatar" title="Industrie Service demonstratie">IS</div>
-      <button className="cw-icon-btn cw-mobile-menu" onClick={()=>setMenuOpen(x=>!x)} aria-label="Open navigatie"><Menu size={19}/></button></div>
+      <nav className="cw-nav-items" aria-label="Hoofdnavigatie">{navigatie.map(navKnop)}</nav>
+      <div className="cw-nav-right">
+        <span className={"cw-sync " + sync.status} title="Verbinding met de server"><i className="cw-sync-dot" />{syncLabel}</span>
+        <GebruikerMenu gebruiker={gebruiker} klant={eigenKlant} uitloggen={uitloggen} sync={sync} toon={toon} />
+        {navigatie.length > 1 && <button className="cw-icon-btn cw-mobile-menu" onClick={() => setMenuOpen((x) => !x)} aria-label="Open navigatie" aria-expanded={menuOpen}>{menuOpen ? <X size={19} /> : <Menu size={19} />}</button>}
+      </div>
     </div>
-    {menuOpen&&<nav className="cw-mobile-links" aria-label="Mobiele navigatie">{navigatie.map(navKnop)}<a className="cw-nav-item cw-workspace-entry" href="/workspace"><Briefcase size={16}/> Werkruimte V5</a></nav>}
-    {beheerOpen&&<div className="cw-shell-extra"><div className="cw-shell-extra-inner"><span>Appgegevens en beheer (demo)</span>
-      <a href="/api/export" title="Download volledige JSON backup">Export JSON</a>
-      {ROLLEN.map(r=><a key={r} href={`#/${r}`} target="_blank" rel="noreferrer">{r}</a>)}
-      <button className="cw-danger-action" onClick={async()=>{if(confirm('Alle demo-gegevens terugzetten? Dit beïnvloedt alle gebruikers.'))try{await sync.reset();toon('Demo opnieuw geïnitialiseerd.')}catch(e){toon('Reset geweigerd: '+e.message)}}}>Demo resetten</button>
-    </div></div>}
+    {menuOpen && <nav className="cw-mobile-links" aria-label="Mobiele navigatie">{navigatie.map(navKnop)}<a className="cw-nav-item" href="/workspace"><Briefcase size={16} /> Werkruimte</a></nav>}
     </header>
-    <div className="cw-notice">VOLLEDIGE V4-DEMO · Alle oorspronkelijke modules zijn beschikbaar · De beveiligde V5-opdrachten gebruiken een afzonderlijke database · Geen formele veiligheidsvrijgave <a href="/workspace" style={{marginLeft:12,fontWeight:800,textDecoration:"underline"}}>Open V5-werkruimte</a></div>
-    {melding&&<div className="cw-toast" role="status"><CheckCircle2 size={19}/>{melding}<button onClick={()=>setMelding(null)} aria-label="Melding sluiten"><X size={15}/></button></div>}
-    {rol==='cockpit'&&<CommandCenter data={sync.state} info={sync.info} setRol={setRol} startAanvraag={startAanvraag} openVerhuur={openVerhuur}/>}
-    {rol==='compliance'&&<ComplianceCenter medewerkers={medewerkers} materieel={materieel} aanvragen={aanvragen} setRol={setRol}/>}
-    {rol==='klant'&&klantScherm==='website'&&<Website startPagina={sitePagina} naarWizard={startAanvraag} naarPortaal={()=>setKlantScherm('portaal')} dienVerhuur={dienVerhuur}/>}
-    {rol==='klant'&&klantScherm==='wizard'&&<Wizard key={`${wizardMode}-${wizardWerk}`} startMode={wizardMode} startWerk={wizardWerk} terug={()=>setKlantScherm('website')} dienIn={dienIn}/>}
-    {rol==='klant'&&klantScherm==='portaal'&&<Portaal bonnen={bonnen} opdrachten={opdrachten} terug={()=>setKlantScherm('website')}/>}
-    {rol==='planning'&&<Planbord dienIn={dienIn} aanvragen={aanvragen} bonnen={bonnen} bezetting={bezetting} reserveringen={reserveringen} opdrachten={opdrachten} medewerkers={medewerkers} materieel={materieel} planIn={planIn} factureer={factureer} factureerOpdracht={factureerOpdracht} behandelAanvraag={behandelAanvraag} geefVrij={geefVrij} zetReservering={zetReservering} verwijderReservering={verwijderReservering} zetMedewerker={zetMedewerker} zetMaterieel={zetMaterieel} zetOpdracht={zetOpdracht}/>}
-    {rol==='ploeg'&&<WerkbonApp bonnen={bonnen} opdrachten={opdrachten} startBon={startBon} tekenBon={tekenBon} tekenWeekstaat={tekenWeekstaat} rondDagAf={rondDagAf} offline={offline} zetOffline={setOffline}/>}
-    {rol==='directie'&&<Directie bonnen={bonnen} aanvragen={aanvragen} bezetting={bezetting} materieel={materieel} info={sync.info}/>}
+    {sync.fout && <div className="cw-alert-bar" role="alert"><div><AlertTriangle size={16} />{sync.fout}<button onClick={sync.wisFout} aria-label="Melding sluiten"><X size={15} /></button></div></div>}
+    {melding && <div className="cw-toast" role="status"><CheckCircle2 size={19} />{melding}<button onClick={() => setMelding(null)} aria-label="Melding sluiten"><X size={15} /></button></div>}
+    {rol === "cockpit" && <CommandCenter data={sync.state} info={sync.info} setRol={setRol} startAanvraag={startAanvraag} openVerhuur={openVerhuur} />}
+    {rol === "compliance" && <ComplianceCenter medewerkers={medewerkers} materieel={materieel} aanvragen={aanvragen} setRol={setRol} />}
+    {rol === "klanten" && <Klantenbestand klanten={klanten} setKlanten={setKlanten} aanvragen={aanvragen} opdrachten={opdrachten} bonnen={bonnen} meld={meld} magBeheren={["management", "binnendienst", "werkvoorbereiding"].includes(gebruiker.rol)} openPortaal={naarPortaal} nieuweAanvraag={(k) => startAanvraag("gepland", "", k)} />}
+    {rol === "klant" && klantScherm === "website" && <Website startPagina={sitePagina} naarWizard={(m, w) => startAanvraag(m, w, null)} naarPortaal={() => setKlantScherm("portaal")} dienVerhuur={dienVerhuur} />}
+    {rol === "klant" && klantScherm === "wizard" && <Wizard key={`${wizardMode}-${wizardWerk}-${wizardKlant?.id || ""}`} startMode={wizardMode} startWerk={wizardWerk} klanten={klanten} eigenKlant={eigenKlant} startKlant={wizardKlant} terug={() => setKlantScherm(isKlant ? "portaal" : wizardKlant ? "website" : "website")} dienIn={dienIn} />}
+    {rol === "klant" && klantScherm === "portaal" && <Portaal klant={portaalKlant} klanten={klanten} kiesKlant={isKlant ? null : setPortaalKlantId} bonnen={bonnen} opdrachten={opdrachten} aanvragen={aanvragen} gebruiker={gebruiker} zetKlant={zetKlant} terug={() => setKlantScherm("website")} nieuweAanvraag={(m) => startAanvraag(m, "", isKlant ? null : portaalKlant)} />}
+    {rol === "planning" && <Planbord dienIn={dienIn} aanvragen={aanvragen} bonnen={bonnen} bezetting={bezetting} reserveringen={reserveringen} opdrachten={opdrachten} medewerkers={medewerkers} materieel={materieel} planIn={planIn} factureer={factureer} factureerOpdracht={factureerOpdracht} behandelAanvraag={behandelAanvraag} geefVrij={geefVrij} zetReservering={zetReservering} verwijderReservering={verwijderReservering} zetMedewerker={zetMedewerker} zetMaterieel={zetMaterieel} zetOpdracht={zetOpdracht} />}
+    {rol === "ploeg" && <WerkbonApp bonnen={gebruiker.rol === "buitendienst" ? bonnen.filter((b) => !b.crew?.length || b.crew.some((c) => c.startsWith(gebruiker.naam))) : bonnen} opdrachten={opdrachten} startBon={startBon} tekenBon={tekenBon} tekenWeekstaat={tekenWeekstaat} rondDagAf={rondDagAf} gebruiker={gebruiker} syncStatus={sync.status} />}
+    {rol === "directie" && <Directie bonnen={bonnen} aanvragen={aanvragen} bezetting={bezetting} materieel={materieel} info={sync.info} klanten={klanten} />}
+    {tabbar.length > 0 && <nav className="cw-tabbar" aria-label="Snelle navigatie">{tabbar.map(([id, naam, Icon]) => <button key={id} onClick={() => kies(id)} className={actief === id ? "on" : ""} aria-current={actief === id ? "page" : undefined}><Icon size={19} /><span>{naam}</span></button>)}</nav>}
   </div>;
 }

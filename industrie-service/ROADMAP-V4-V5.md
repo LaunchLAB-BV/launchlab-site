@@ -1,3 +1,5 @@
+> Historisch document (V4→V5). De actuele stand staat in README.md (versie 6.0: één inlog, klantenbestand met fabriekspaspoorten, geen offline-modus).
+
 # Clearwork × Industrie Service — functioneel en technisch masterplan
 
 ## Visie en positionering

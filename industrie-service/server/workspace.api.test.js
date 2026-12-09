@@ -31,9 +31,9 @@ after(()=>{
 
 test('demo endpoint blijft beschikbaar en klantaccount is afgeschermd',async()=>{
  const health=await fetch(`http://127.0.0.1:${server.address().port}/api/health`).then(x=>x.json());
- assert.equal(health.versie,'5.0.0');
+ assert.equal(health.versie,'6.0.0');
  const list=await request('klant','/orders');assert.equal(list.status,200);assert.ok(list.value.length>=4);
- assert.equal(list.value.every(x=>x.klant_id==='klant-demo'),true);
+ assert.equal(list.value.every(x=>x.klant_id==='noordchem'),true);
  assert.equal(list.value.every(x=>!('risicos' in x)&&!('medewerker_id' in x)),true);
  assert.equal((await request('klant','/assets')).status,403);
  assert.equal((await request('buitendienst','/customers')).status,403);

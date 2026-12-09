@@ -5,7 +5,7 @@ import { DatabaseSync } from "node:sqlite";
 import fs from "node:fs";
 import path from "node:path";
 
-export const COLLECTIES = ["aanvragen", "bonnen", "bezetting", "reserveringen", "medewerkers", "materieel", "opdrachten"];
+export const COLLECTIES = ["aanvragen", "bonnen", "bezetting", "reserveringen", "medewerkers", "materieel", "opdrachten", "klanten"];
 
 export function openDb(dataDir) {
   fs.mkdirSync(dataDir, { recursive: true });

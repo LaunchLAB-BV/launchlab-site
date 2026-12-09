@@ -15,6 +15,12 @@ test('Docker runtime ships the shared service catalog required by server/ai.js',
   assert.match(dockerfile, /^COPY --from=build \/app\/src\/services\.js \.\/src\/$/m);
 });
 
+test('Docker runtime ships the shared klantenbestand required by the server', () => {
+  const index = fs.readFileSync(path.join(project, 'server', 'index.js'), 'utf8');
+  assert.match(index, /from\s+["']\.\.\/src\/klanten\.js["']/);
+  assert.match(dockerfile, /^COPY --from=build \/app\/src\/klanten\.js \.\/src\/$/m);
+});
+
 test('Docker build checks the runtime entry point before the image is delivered', () => {
   assert.match(dockerfile, /^COPY server \.\/server$/m);
   assert.match(dockerfile, /RUN node [^\n]*import\('\.\/server\/index\.js'\)/);
@@ -25,9 +31,9 @@ test('version and exposed local Docker port remain consistent', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(project, 'package.json'), 'utf8'));
   const lock = JSON.parse(fs.readFileSync(path.join(project, 'package-lock.json'), 'utf8'));
   const compose = fs.readFileSync(path.join(project, 'docker-compose.yml'), 'utf8');
-  assert.equal(pkg.version, '5.0.1');
+  assert.equal(pkg.version, '6.0.0');
   assert.equal(lock.version, pkg.version);
   assert.equal(lock.packages[''].version, pkg.version);
-  assert.match(compose, /image: clearwork-industrieservice:5\.0\.1/);
+  assert.match(compose, /image: clearwork-industrieservice:6\.0\.0/);
   assert.match(compose, /127\.0\.0\.1:\$\{POORT:-8090\}:8080/);
 });

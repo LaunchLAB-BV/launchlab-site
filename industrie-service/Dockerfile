@@ -23,9 +23,10 @@ RUN --mount=type=secret,id=extra_ca,required=false \
     if [ -f /run/secrets/extra_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/extra_ca npm_config_cafile=/run/secrets/extra_ca; fi; \
     npm ci --omit=dev && npm cache clean --force
 COPY server ./server
-# De API importeert ../src/services.js vanuit server/ai.js.
-# Neem dit gedeelde servicecatalogus-bestand mee in de runtime-image.
+# De API importeert ../src/services.js (ai.js) en ../src/klanten.js (klantenbestand + autorisatie).
+# Neem deze gedeelde bestanden mee in de runtime-image.
 COPY --from=build /app/src/services.js ./src/
+COPY --from=build /app/src/klanten.js ./src/
 COPY --from=build /app/dist ./dist
 # Controleer tijdens docker build alle runtime-imports, niet pas na containerstart.
 RUN node --disable-warning=ExperimentalWarning --input-type=module -e "await import('./server/index.js'); console.log('Runtime module imports OK')"

@@ -1,132 +1,116 @@
-# Clearwork × Industrie Service V5.0.1 — Docker-startfout verholpen
+# Clearwork × Industrie Service 6.0
 
-## Hotfix 5.0.1 — server startte niet in Docker
+Eén platform voor Industrie Service B.V.: aanvragen en AI-intake, klantenbestand met
+fabriekspaspoorten, capaciteitsplanning, werkbon-app, compliance, klantportaal en directie.
+Alles achter **één inlog** met rechten per rol, in het nieuwe Clearwork-design en volledig
+bruikbaar op mobiel.
 
-De vorige V5.0.0 bevatte `src/services.js` wel, maar kopieerde dit bestand **niet**
-naar de uiteindelijke Docker runtime-image. `server/ai.js` importeert dit bestand,
-waardoor Node bij de containerstart stopte met `ERR_MODULE_NOT_FOUND`.
+## Wat is nieuw in 6.0
 
-**Opgelost in 5.0.1:** de Docker runtime-stage neemt `src/services.js` nu mee.
-Er is ook een **runtime-importcontrole tijdens `docker build`** toegevoegd.
-Dit type fout moet daardoor al bij het bouwen zichtbaar worden, voordat de
-container kan starten. Er zijn geen V4- of V5-functionaliteiten verwijderd.
+- **Eén inlogscherm** (`/`) voor medewerkers en klanten. Na het inloggen kom je direct op je eigen scherm:
 
-### Bestaande Docker-installatie bijwerken (poort 8090)
+  | Rol | Start in | Ziet |
+  |---|---|---|
+  | Management | Overzicht | alles, inclusief directie, export en demo-reset |
+  | Binnendienst / werkvoorbereiding | Overzicht | planning, werkbonnen, compliance, klantenbestand, website |
+  | Buitendienst | Werkbon-app | alleen de werkbonnen |
+  | Klant | Klantportaal | alleen het **eigen bedrijf**: aanvragen, opdrachten, werkbonnen, facturen, fabriekspaspoort |
 
-1. Maak voor de zekerheid een back-up van de huidige data en `.env` als die voor je belangrijk zijn.
-2. Pak deze volledige ZIP uit, open PowerShell in de **map `industrie-service`**
-   (waar `docker-compose.yml` staat) en voer uit:
+  De server dwingt dit af. Elke `/api/*`-route (behalve `/api/health`) vereist een sessie
+  (HttpOnly-cookie `cw_sessie` of een Bearer-token). Een klant krijgt uit `/api/state` en via
+  live-updates alleen de eigen records. Een klant mag alleen eigen aanvragen toevoegen (de server
+  kent het nummer toe en laat de planningsstatus ongemoeid) en het eigen paspoort bijwerken.
+  De buitendienst mag alleen werkbonnen en opdrachten schrijven. Export, reset en het AI-directierapport
+  zijn alleen voor management.
+- **Klantenbestand met fabriekspaspoorten** (module *Klanten*). Per bedrijf staan vastgelegd:
+  - toegang: poort, meldpunt, werktijden, veiligheidsfilm en parkeren;
+  - veiligheid: PBM, ATEX, aarding, vrijgave en gasmeting;
+  - lossen en afvoer, en de contactpersonen en goedkeurders;
+  - installaties, producten met afvalstroomnummers en huisregels.
 
-   ```powershell
-   powershell -ExecutionPolicy Bypass -File .\scripts\start-workspace-demo.ps1
-   ```
+  Elk paspoort krijgt een volledigheidsscore met de lijst van wat ontbreekt. Je kunt klanten zoeken,
+  filteren, toevoegen, bewerken en verwijderen. Een aanvraag kun je namens een klant starten, en je kunt
+  het klantportaal bekijken zoals die klant het ziet.
+- **Het paspoort vult het werk.** De aanvraagwizard vult de velden voor uit het paspoort van het
+  ingelogde bedrijf. Een medewerker kiest het bedrijf uit het klantenbestand. Installaties en producten
+  komen uit dat paspoort. AI-intake herkent bedrijven aan hun naam en hun andere schrijfwijzen.
+  Directie toont de contract- en paspoortstatus van alle klanten.
+- **Demo-klantenbestand**: 8 **fictieve** industriële bedrijven in de regio Delfzijl, Farmsum,
+  Eemshaven en Foxhol (chemie, coatings, haven, energie, zout, voeding, recycling en een datacenter).
+  Elk bedrijf heeft een eigen klant-demo-account. Personen, telefoonnummers en installaties zijn
+  verzonnen. Echte klanten voeg je toe via *Klanten → Nieuwe klant*.
+- **Offline-functie verwijderd.** Er is geen lokale wachtrij, localStorage-cache of service worker meer;
+  de server is de enige bron van waarheid. Mislukt opslaan, dan zie je een foutbalk en wordt de serverstand
+  opnieuw geladen. Een eerder geïnstalleerde service worker ruimt zichzelf op.
+- **Nieuw design en mobiel.** Alle modules hebben de Clearwork-shell met gebruikersmenu. Planbord en directie
+  hebben lichte Clearwork-kopteksten met tabbladen die je kunt scrollen. Het klantportaal heeft een
+  zijbalk, op mobiel een pillnavigatie. De werkbon-app staat in een telefoonframe. Op mobiel is er een
+  onderbalk. Getest op 390 px en 1440 px breed.
+- **Werkruimte** (`/workspace`, opdrachtdossiers met LMRA, statusflow, bestanden en audit) gebruikt
+  dezelfde login. Klanttabel en klantenbestand worden gesynchroniseerd.
 
-   Dit bouwt de gewijzigde image en **forceert het vervangen van de oude container**.
-   Het bestaande Docker-volume en de bestaande `.env` worden **niet gewist**.
-   De eerste herstelstart kan eventueel met `-NoCache` uitgevoerd worden als Docker
-   toch een oude build blijft gebruiken.
-3. Test `http://localhost:8090/api/health`: verwacht JSON met `"versie":"5.0.1"`.
-   Open `http://localhost:8090/#/cockpit` of `http://localhost:8090/workspace`.
-4. Gaat er iets fout? Bekijk in dezelfde map:
+## Starten met Docker (poort 8090)
 
-   ```powershell
-   docker compose ps
-   docker compose logs --tail 100 industrie-service
-   ```
-
-**Gebruik geen `docker compose down -v`** bij deze update; die opdracht verwijdert het databasevolume.
-De demo-startscripts zijn uitsluitend voor lokale demonstratie bedoeld en zetten de
-oude, niet rolbeveiligde API aan. Zet deze installatie niet publiek toegankelijk.
-
----
-
-# Clearwork × Industrie Service V5 — complete V4-functies terug + doorontwikkelde werkruimte
-
-Deze code bouwt aantoonbaar verder op de **door de gebruiker aangeleverde `clearwork-industrieservice-v4(1).zip`**. De oorspronkelijke ruim 5.800 regels React-app in `src/App.jsx` zijn **behouden**: cockpit, meerdaags planbord, aanvragen, medewerkers, materieel, reserveringen, compliance, intake, klantportaal, LMRA, foto's, uren, weekstaten, handtekeningen, PDF-facturen en managementdashboard. Er is geen vervangende statische mock-up gemaakt.
-
-## Waarom functies in V4 verdwenen leken
-
-Het oude script `scripts/start-workspace-demo.ps1` zette `WORKSPACE_ONLY=1`. Daardoor werden vrijwel alle oude V4-endpoints (`/api/state`, `/api/fotos`, `/api/bijlagen` etc.) door de server geweigerd. `/workspace` toonde ook maar een eenvoudige, losstaande opdrachtapp. V5 herstelt de **complete demo** door beide applicaties tegelijk beschikbaar te maken. De lokale startscript-instellingen overrulen `WORKSPACE_ONLY=1` opzettelijk *uitsluitend in een localhost-demo*.
-
-## Starten — Windows / Docker Desktop
-
-Pak de ZIP uit en open PowerShell in de map met `docker-compose.yml`:
-
-```powershell
-powershell -ExecutionPolicy Bypass -File .\scripts\start-workspace-demo.ps1
+```bash
+cp .env.example .env          # DEMO_ACCOUNTS=1 voor de lokale demo
+docker compose up -d --build
 ```
 
-De Windows-demo-startscripts zetten lokaal `POORT=8090`, `WORKSPACE_ONLY=0` en `DEMO_ACCOUNTS=1`, ook wanneer een oude `.env` nog een V4-instelling heeft. Ze overschrijven **geen** bestaande wachtwoorden, sleutels of `.env`-bestand. Het Docker-Compose-volume blijft bestaan; bestaande gegevens worden niet gewist. De Dockerpoort is uitsluitend aan `127.0.0.1:8090` gekoppeld.
+Windows: `powershell -ExecutionPolicy Bypass -File .\scripts\start-workspace-demo.ps1`
 
-**Open:**
+Open `http://localhost:8090`. Klik bij *Demo-accounts* op een rol of bedrijf; het wachtwoord is
+`ClearworkDemo2026!`, tenzij je `DEMO_PASSWORD` hebt gezet.
 
-| Link | Doel |
+| Demo-account | Rol |
 |---|---|
-| `http://localhost:8090/workspace` | Beveiligde V5-werkruimte, inloggen met rol |
-| `http://localhost:8090/#/cockpit` | Volledige oorspronkelijke cockpit |
-| `http://localhost:8090/#/planning` | Uitgebreid V4-planbord inclusief medewerkers, machines en facturatie |
-| `http://localhost:8090/#/ploeg` | V4 werkbonnen, LMRA, foto's, weekstaten, handtekeningen |
-| `http://localhost:8090/#/compliance` | V4-certificaat- en keuringsregister |
-| `http://localhost:8090/#/klant` | V4-klantportaal, aanvragen, verhuur |
-| `http://localhost:8090/#/directie` | V4-rapportage en conceptfacturen |
+| `management@demo.clearwork.local` | Management |
+| `binnendienst@demo.clearwork.local` | Binnendienst |
+| `werkvoorbereiding@demo.clearwork.local` | Werkvoorbereiding |
+| `buitendienst@demo.clearwork.local` | Buitendienst (M. de Boer) |
+| `klant@demo.clearwork.local` | Klant NoordChem B.V. |
+| `klant.<klantcode>@demo.clearwork.local` | Klant van elk ander demo-bedrijf, bv. `klant.delta-coatings@…` |
 
-**Lokale demoaccounts** (uitsluitend voor fictieve gegevens): `werkvoorbereiding@demo.clearwork.local`, `binnendienst@demo.clearwork.local`, `buitendienst@demo.clearwork.local`, `klant@demo.clearwork.local`, `management@demo.clearwork.local`. Wachtwoord voor alle vijf: `ClearworkDemo2026!`.
+Bestaande Docker-volumes blijven werken. Bij de eerste start van 6.0 wordt het klantenbestand toegevoegd
+en worden ontbrekende demo-accounts aangemaakt.
 
-Bij een eerdere demo met een bestaande werkruimtedatabase worden er geen accounts of opdrachten overschreven. Voor een frisse demo kun je een nieuwe lokale projectmap/volume gebruiken; verwijder niet zomaar je bestaande volume met gegevens.
+## Ontwikkelen
 
-## V5: vijf werkruimten met echte server-side rechten
-
-| Rol | Functionele onderdelen | Rechten |
-|---|---|---|
-| Werkvoorbereiding | aanvragen beoordelen, technische scope, vergunningstatus, risico's, materieelkeuze, controle na uitvoering, dossiers en planning | interne opdrachten inzien; inhoud voorbereiden; vrijgeven volgens statusflow |
-| Binnendienst | aanvragen, klantenregister, dag/weekplanning, medewerkers toewijzen, materieel beheren, dossier en administratieve afronding | interne opdrachten en assets beheren; faseovergangen overeenkomstig rol |
-| Buitendienst | persoonlijke planning, opgedragen werk, LMRA, digitale werkbon met uren, uitgevoerd werk, materiaal en afwijkingen, bestanden en notities | alleen **eigen toegewezen** opdrachten; alleen eigen werkbon schrijven; geen andere personeelsdossiers |
-| Klant | aanvragen indienen, status volgen, vrijgegeven documenten, gedeelde opmerkingen, PDF/foto upload | alleen **eigen klantcode**; geen interne documenten, materieel, risicodetails of werkbonnen |
-| Management | actuele operationele KPI's, uren, keuringrisico's, audittrail, accounts, opdrachten en resourceoverzicht | management- en gebruikersbeheer; niet onbeperkt operationeel wijzigen |
-
-### Nieuwe V5-functionaliteit
-
-- **Herkenbare navigatie:** vanuit de beveiligde werkruimte naar zes volledige V4-demomodules, en vanuit de oude cockpit naar V5. Dit zijn duidelijke gescheiden datastores totdat de migratie veilig is afgerond.
-- **Operatief dashboard** met live opdrachtstatistieken en recente werkvoorraad (uit de beveiligde V5-database).
-- **Klantenregister** en opdrachtformulier met selectie van klantcode.
-- **Dag/weekplanning** met conflictcontrole op dubbele toewijzing van medewerkers/materieel, status en keuring op uitvoeringsdatum.
-- **Materieelregister** met keuringdatum, status en beheeracties; toewijzing op opdrachtniveau.
-- **Digitale V5-werkbon** voor de toegewezen medewerker: LMRA-checklist, uren (0–24), werkzaamheden, materiaalverbruik en afwijkingen. Eerst opslaan, daarna fasewissel. Geen automatische veiligheidsvrijgave.
-- **Per-opdracht dossiers**: PDF/JPEG/PNG/WebP-bestanden max. 10 MB in `workspace.db`, binaire contentcheck, alleen na authenticatie ophalen; klant ziet uitsluitend vrijgegeven of zelf geüploade documenten.
-- **Per-opdracht opmerkingen** met interne of klantzichtbare berichten; rollen en klantscheiding worden op serverniveau toegepast.
-- **Versiebeveiliging** op opdracht- en werkbonupdates; alle belangrijke acties worden gelogd.
-- **V5-demo-voorbeelden** worden alleen op een lege database en bij ingeschakelde lokale demoaccounts aangemaakt. Geen echte industriële data.
-- **Offline-cache v5** voorkomt dat `/workspace` per ongeluk de oude V4-startpagina uit cache toont. De V5-werkruimte vereist online verbinding.
-
-### Functionele status — zorgvuldig onderscheid
-
-**Behouden in oorspronkelijke V4-demo, nog niet beveiligd geïntegreerd:** uitgebreide capaciteit/planning met weekstaten, lange-termijnreserveringen, klant/fabriekspaspoort, PDF-facturen, AI-intake, formele documenten, geavanceerde compliance-regelmotor en offline werkbonfunctionaliteit.
-
-**Nieuw in beveiligde V5:** bovengenoemde dagplanning, assetregister, LMRA/uren-werkbon, bestanden, opmerkingen, klantgebonden taken, KPI's en gebruikersbeheer. **V4 en V5 schrijven nog niet naar één gezamenlijke database.** De koppelingen tussen de twee omgevingen zijn voor de demo navigatielinks, geen live synchronisatie. Dat is nodig om te voorkomen dat bestaande, onvoldoende afgeschermde V4-collecties klant- of personeelsdata lekken.
-
-**Nog te bouwen voor productie:** veilige migratie van alle V4-records naar V5 met behoud van relaties; echte meerdaagse inzet en planningsslots; certificaatregels per medewerker én opdracht; klantacceptatie/handtekening met rechtsgeldige audit; offline sync met conflictoplossing; tenantisolatie; SSO/MFA, back-ups met hersteltests, antivirus/DLP, AVG/retentie, logging, rate limiting, robuuste secretopslag, securityreview en daadwerkelijke boekhoudkoppeling. **Niet publiek inzetten met persoonsgegevens of bedrijfskritische informatie**.
-
-## Techniek en testen
-
-- Frontend: React + Vite + CSS
-- API: Express op containerpoort 8080, lokaal gepubliceerd als `127.0.0.1:8090`
-- Opslag: `server/db.js` (V4-collecties in SQLite) en `server/workspace.js` (V5-recordniveau in `workspace.db`). Beide persistent via `industrie-data` Docker-volume.
-- AI-intake werkt regelgebaseerd zonder sleutel, als in V4; externe AI alleen bij configuratie van `ANTHROPIC_API_KEY`.
-- PWA-serviceworker cachet statische assets, geen API-responses of klantdata. V5 behoeft online server; V4 heeft eigen offline wachtrij.
-
-Op eigen ontwikkelsysteem met Node.js 22.13+:
+Node.js 22.13+:
 
 ```bash
 npm ci
-npm test
+npm test          # 29 API-/rechten-/domeintests
 npm run build
-npm run dev
+npm run dev       # API op 8080 + Vite
 ```
 
-`npm test` omvat V4-API-tests en nieuwe V5-domein-/rechtenregels. `npm run build` valideert de React-frontend. **In de leveromgeving was externe npm-package-installatie niet beschikbaar**; syntaxis van JSX en de server is gecontroleerd en los uitvoerbare Node/SQLite-tests zijn geslaagd, maar een volledige build of end-to-end Docker-browsertest is hier niet geverifieerd. Zie `TESTPLAN-V5.md` voor tests op je eigen machine.
+- Frontend: React 19 + Vite 8 + Tailwind 4. Belangrijkste bestanden:
+  - `src/main.jsx`: sessie en routing;
+  - `src/Login.jsx`;
+  - `src/App.jsx`: modules;
+  - `src/Paspoort.jsx`: paspoort en klantenbestand;
+  - `src/klanten.js`: demo-klanten en hulpfuncties, gedeeld met de server.
+- API: Express 5 met `node:sqlite`. Bestanden:
+  - `server/index.js`: gedeelde state, autorisatie, SSE;
+  - `server/workspace.js`: login, sessies, opdrachtdossiers.
 
-## Veilig starten in een andere omgeving
+  Gegevens staan in het Docker-volume `industrie-data`.
+- AI-intake werkt zonder sleutel op regels. Met `ANTHROPIC_API_KEY` wordt Claude gebruikt.
 
-Voor productie altijd `WORKSPACE_ONLY=1`, `DEMO_ACCOUNTS=0`, `RESET_UIT=1`, sterke account-credentials, HTTPS reverse proxy, niet-publieke API, netwerkbeveiliging en een aanvullende security review. Gebruik dan **niet** de demo-startscripts: deze schakelen de oude onbeveiligde V4-collecties bewust in. Zie `.env.production.example` als uitgangspunt, geen productiegarantie.
+## Productie
 
-**Bij een bestaande installatie:** back-up vóór migratie: `docker compose stop` en maak een gecontroleerde kopie van het Docker-volume `industrie-data` en de oude `.env`. De wijzigingen zijn schema-additief, maar een geteste migratie/rollback is nog geen onderdeel van V5.
+Zie `.env.production.example`:
+
+- `DEMO_ACCOUNTS=0`, `RESET_UIT=1` en een sterk `WORKSPACE_ADMIN_PASSWORD`;
+- een HTTPS-reverse proxy, zodat het sessiecookie als `Secure` wordt gezet.
+
+Maak daarna accounts aan via *Werkruimte → Gebruikersbeheer*. Voor een klantaccount moet de klantcode in
+het klantenbestand staan.
+
+Dit is een demonstratieplatform. Gebruik het niet met echte persoons- of bedrijfsgegevens zonder:
+- een securityreview,
+- back-ups,
+- SSO/MFA,
+- AVG-afspraken.
+
+Er is geen formele veiligheidsvrijgave. LMRA en vergunningen blijven de verantwoordelijkheid van de mensen op locatie.

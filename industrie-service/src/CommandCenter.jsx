@@ -126,7 +126,7 @@ export default function CommandCenter({ data, info, setRol, startAanvraag, openV
           {!alerts.length&&<div className="cw-ok-message"><CheckCircle2 size={18}/>Geen certificaten of keuringen binnen 45 dagen gemeld.</div>}
           {alerts.length>3&&<button className="cw-all-alerts" onClick={()=>setRol('compliance')}>Toon alle {alerts.length} signalen <ArrowRight size={15}/></button>}
         </section>
-        <section className="cw-dark-card"><div className="cw-card-badge"><Radio size={14}/> FIELD OPERATIONS</div><h3>De werkvloer, altijd verbonden.</h3><p>LMRA, uren, fotoregistratie en digitale handtekening. Ook zonder verbinding werken.</p><button onClick={()=>setRol('ploeg')}>Open werkbon-app <ArrowUpRight size={17}/></button><div className="cw-dark-geometry" aria-hidden="true">C</div></section>
+        <section className="cw-dark-card"><div className="cw-card-badge"><Radio size={14}/> FIELD OPERATIONS</div><h3>De werkvloer, altijd verbonden.</h3><p>LMRA, uren, fotoregistratie en digitale handtekening. Direct zichtbaar voor planning en klant.</p><button onClick={()=>setRol('ploeg')}>Open werkbon-app <ArrowUpRight size={17}/></button><div className="cw-dark-geometry" aria-hidden="true">C</div></section>
       </div>
     </div>
     <section className="cw-service-section">

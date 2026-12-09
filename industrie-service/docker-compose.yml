@@ -1,7 +1,7 @@
 services:
   industrie-service:
     build: .
-    image: clearwork-industrieservice:5.0.1
+    image: clearwork-industrieservice:6.0.0
     container_name: industrie-service
     restart: unless-stopped
     ports:

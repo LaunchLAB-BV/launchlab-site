@@ -49,9 +49,10 @@ function Empty({icon:Icon=ClipboardList,title,desc}){return <div className="ws-e
 function Modal({title,children,onClose}){return <div className="ws-modal-backdrop" onClick={onClose}><section className="ws-modal" role="dialog" aria-modal="true" aria-label={title} onClick={e=>e.stopPropagation()}><div className="ws-modal-head"><h2>{title}</h2><button className="ws-icon" onClick={onClose} aria-label="Sluiten"><X size={18}/></button></div>{children}</section></div>}
 function Tile({icon:Icon,title,subtitle,onClick,info}){return <button className="ws-tile" onClick={onClick}><span className="ws-tile-icon"><Icon size={22}/></span><span className="ws-tile-copy"><strong>{title}</strong><small>{subtitle}</small></span><span className="ws-tile-action">{info||<ChevronRight size={18}/>}</span></button>}
 
-export default function Workspace(){
- const [token,setToken]=useState(()=>sessionStorage.getItem('cw-token')||'');
- const [user,setUser]=useState(null),[login,setLogin]=useState({email:'',password:''});
+export default function Workspace({gebruiker,uitloggen}){
+ // Sessie loopt via de HttpOnly-cookie van de centrale login; een Bearer-token is optioneel.
+ const [token,setToken]=useState(()=>{try{return sessionStorage.getItem('cw-token')||''}catch{return ''}});
+ const [user,setUser]=useState(gebruiker||null),[login,setLogin]=useState({email:'',password:''});
  const [tab,setTab]=useState('dashboard'),[menuOpen,setMenuOpen]=useState(false);
  const [orders,setOrders]=useState([]),[assets,setAssets]=useState([]),[team,setTeam]=useState([]),[customers,setCustomers]=useState([]);
  const [services,setServices]=useState([]),[features,setFeatures]=useState({legacyDemoEnabled:false}),[kpis,setKpis]=useState(null),[audit,setAudit]=useState([]);
@@ -64,9 +65,8 @@ export default function Workspace(){
  const selected=orders.find(o=>o.id===selectedId)||null;
  const internal=user&&user.rol!=='klant';
  const api=useCallback((url,opts={})=>callApi(token,url,opts),[token]);
- const guard=async(fn)=>{setBusy(true);setErr('');setOk('');try{await fn();}catch(e){setErr(e.message);if(/Sessie verlopen|Inloggen vereist/.test(e.message)){sessionStorage.removeItem('cw-token');setToken('');setUser(null);}}finally{setBusy(false);}};
+ const guard=async(fn)=>{setBusy(true);setErr('');setOk('');try{await fn();}catch(e){setErr(e.message);if(/Sessie verlopen|Inloggen vereist/.test(e.message)){window.dispatchEvent(new Event('cw-sessie-verlopen'));}}finally{setBusy(false);}};
  const reload=useCallback(async()=>{
-   if(!token)return;
    const me=await callApi(token,'/me');setUser(me.user);
    const role=me.user.rol;
    const requests=[callApi(token,'/orders'),callApi(token,'/services'),callApi(token,'/features')];
@@ -88,10 +88,10 @@ export default function Workspace(){
      setAssignedAssets((await callApi(token,`/orders/${id}/assets`)).map(x=>x.id));
    }else{setWorklog(null);setAssignedAssets([]);}
  },[token,user?.rol]);
- useEffect(()=>{if(token)reload().catch(e=>{setErr(e.message);sessionStorage.removeItem('cw-token');setToken('');setUser(null);});},[token,reload]);
+ useEffect(()=>{reload().catch(e=>{setErr(e.message);if(/Sessie verlopen|Inloggen vereist/.test(e.message))window.dispatchEvent(new Event('cw-sessie-verlopen'));});},[reload]);
  useEffect(()=>{if(selectedId&&selected)loadDetail(selectedId).catch(e=>setErr(e.message));},[selectedId,selected?.versie,loadDetail]);
  const loginSubmit=(e)=>{e.preventDefault();guard(async()=>{const result=await callApi('', '/login',{method:'POST',body:login});sessionStorage.setItem('cw-token',result.token);setToken(result.token);setUser(result.user);setLogin({email:'',password:''});setTab('dashboard');});};
- const logout=()=>guard(async()=>{try{await api('/logout',{method:'POST'});}finally{sessionStorage.removeItem('cw-token');setToken('');setUser(null);setSelectedId(null);}});
+ const logout=()=>uitloggen();
  const choose=(o)=>{setSelectedId(o.id);setEdit({});setNote('');setApproval('');setTab('orders');setMenuOpen(false);};
  const mutate=async(action,success='Opgeslagen')=>guard(async()=>{await action();await reload();if(selectedId)await loadDetail(selectedId);setOk(success);});
  const saveOrder=()=>mutate(async()=>{await api(`/orders/${selected.id}`,{method:'PATCH',body:{...edit,versie:selected.versie}});setEdit({});},'Opdracht bijgewerkt');
@@ -123,15 +123,15 @@ export default function Workspace(){
  const prepRole=role==='werkvoorbereiding',officeRole=role==='binnendienst',workerRole=role==='buitendienst';
  const nextActions=selected?(NEXT[selected.status]||[]).filter(s=>GUARD[s].includes(role)):[];
  const fileCount=docs.length,noteCount=notes.length;
- const nav=(NAV[role]||[]).concat(features.legacyDemoEnabled&&role!=='klant'?[['legacy','Volledige V4-demo',Database]]:[]);
+ const nav=(NAV[role]||[]).concat(features.legacyDemoEnabled&&role!=='klant'?[['legacy','Alle modules',Database]]:[]);
 
- if(!token||!user)return <div className="ws-login-page"><section className="ws-login"><div className="ws-login-brand"><img src="/industrie-service-logo.png" alt="Industrie Service B.V."/><span className="ws-cw">clearwork<span>.</span></span></div><div className="ws-login-kicker">INDUSTRIAL OPERATIONS / V5</div><h1>Alles in één werkruimte.</h1><p>Log in voor werkvoorbereiding, planning, buitendienst, klantaanvragen of management. De uitgebreide V4-modules blijven daarnaast beschikbaar in de lokale demo.</p><form onSubmit={loginSubmit}><Field label="Zakelijk e-mailadres" value={login.email} onChange={v=>setLogin(x=>({...x,email:v}))} type="email" required/><Field label="Wachtwoord" type="password" value={login.password} onChange={v=>setLogin(x=>({...x,password:v}))} required/>{err&&<div className="ws-error" role="alert"><AlertTriangle size={16}/>{err}</div>}<button disabled={busy} className="ws-primary ws-login-button" type="submit">{busy?'Controleren…':'Inloggen'}<ArrowRight size={17}/></button></form><div className="ws-login-footer"><LockKeyhole size={15}/> Gebruik alleen lokale demo-accounts voor testgegevens. Publieke productie vereist aanvullende beveiliging.</div><a href="/#/cockpit" className="ws-demo-link"><ExternalLink size={15}/> Naar de uitgebreide V4-demo</a></section></div>;
+ if(!user)return <div className="cw-splash"><img src="/clearwork-symbol.svg" alt=""/><span>{err||'Werkruimte laden…'}</span></div>;
 
  return <div className="ws-root">
   <aside className={'ws-sidebar '+(menuOpen?'is-open':'')}>
-   <div className="ws-side-brand"><div className="ws-cw">clearwork<span>.</span></div><img src="/industrie-service-logo.png" alt="Industrie Service B.V."/><div className="ws-brand-sub">INDUSTRIAL OPERATIONS V5</div></div>
+   <div className="ws-side-brand"><div className="ws-cw">clearwork<span>.</span></div><img src="/industrie-service-logo.png" alt="Industrie Service B.V."/><div className="ws-brand-sub">WERKRUIMTE · OPDRACHTDOSSIERS</div></div>
    <div className="ws-side-kicker">{TITLES[role]?.toUpperCase()}</div>
-   <nav className="ws-menu">{nav.map(([key,label,Icon])=><button key={key} className={'ws-side-link '+(tab===key?'selected':'')} onClick={()=>{setTab(key);setMenuOpen(false);setErr('');}}><Icon size={18}/>{label}{key==='legacy'&&<ExternalLink size={12}/>}</button>)}</nav>
+   <a className="ws-side-link ws-back" href="/"><ArrowLeft size={17}/> Terug naar de app</a><nav className="ws-menu">{nav.map(([key,label,Icon])=><button key={key} className={'ws-side-link '+(tab===key?'selected':'')} onClick={()=>{setTab(key);setMenuOpen(false);setErr('');}}><Icon size={18}/>{label}{key==='legacy'&&<ExternalLink size={12}/>}</button>)}</nav>
    <div className="ws-side-bottom"><div className="ws-person"><span className="ws-person-avatar">{user.naam.slice(0,1).toUpperCase()}</span><div>{user.naam}<small>{user.email}</small></div></div><button className="ws-side-link" onClick={logout}><LogOut size={17}/> Uitloggen</button></div>
   </aside>
   {menuOpen&&<button className="ws-mobile-backdrop" onClick={()=>setMenuOpen(false)} aria-label="Navigatie sluiten"/>}
@@ -139,9 +139,9 @@ export default function Workspace(){
    <header className="ws-top"><div><button className="ws-mobile-toggle" onClick={()=>setMenuOpen(v=>!v)}><Menu size={22}/></button><span>Clearwork / {TITLES[role]}</span></div><div><span className="ws-live"><span className="ws-dot"/> AFGESCHERMD</span><button className="ws-icon" onClick={()=>guard(reload)} title="Gegevens vernieuwen"><RefreshCcw size={17}/></button></div></header>
    <div className="ws-body">
     <div className="ws-eyebrow">INDUSTRIE SERVICE B.V. <span>/</span> GEÏNTEGREERD OPERATIONS PLATFORM</div>
-    <div className="ws-page-heading"><div><h1>{tab==='legacy'?'Alle bestaande modules':tab==='kpis'?'KPI’s & audittrail':tab==='users'?'Gebruikersbeheer':tab==='customers'?'Klantbeheer':tab==='assets'?'Materieel & keuringen':tab==='planning'?'Inzetplanning':tab==='orders'?'Opdrachten en dossiers':role==='buitendienst'?'Mijn werkdag':role==='klant'?'Mijn opdrachten':`Goedemorgen, ${user.naam.split(' ')[0]}`}</h1><p>{tab==='dashboard'?'Van klantaanvraag en voorbereiding tot planning, uitvoering en oplevering. Alles overzichtelijk op één plek.':tab==='legacy'?'De complete V4-functies zijn behouden, inclusief werkbonnen, planbord, AI-intake, compliance en PDF-documenten.':'Gebruik de links en opdrachten om acties vast te leggen. Toegang en wijzigingen worden per rol gecontroleerd.'}</p></div><div className="ws-actions"><button className="ws-button" disabled={busy} onClick={()=>guard(reload)}><RefreshCcw size={15}/> Vernieuwen</button>{canNew&&<button className="ws-primary" onClick={()=>{setForm({});setModal('order')}}><Plus size={16}/>Nieuwe aanvraag</button>}</div></div>
+    <div className="ws-page-heading"><div><h1>{tab==='legacy'?'Alle bestaande modules':tab==='kpis'?'KPI’s & audittrail':tab==='users'?'Gebruikersbeheer':tab==='customers'?'Klantbeheer':tab==='assets'?'Materieel & keuringen':tab==='planning'?'Inzetplanning':tab==='orders'?'Opdrachten en dossiers':role==='buitendienst'?'Mijn werkdag':role==='klant'?'Mijn opdrachten':`Goedemorgen, ${user.naam.split(' ')[0]}`}</h1><p>{tab==='dashboard'?'Van klantaanvraag en voorbereiding tot planning, uitvoering en oplevering. Alles overzichtelijk op één plek.':tab==='legacy'?'Alle modules zijn met dezelfde inlog bereikbaar: werkbonnen, planbord, klantenbestand, AI-intake, compliance en PDF-documenten.':'Gebruik de links en opdrachten om acties vast te leggen. Toegang en wijzigingen worden per rol gecontroleerd.'}</p></div><div className="ws-actions"><button className="ws-button" disabled={busy} onClick={()=>guard(reload)}><RefreshCcw size={15}/> Vernieuwen</button>{canNew&&<button className="ws-primary" onClick={()=>{setForm({});setModal('order')}}><Plus size={16}/>Nieuwe aanvraag</button>}</div></div>
     {features.demoAccounts&&<div className="ws-demo-banner"><ShieldAlert size={16}/><span><strong>Lokale demonstratie</strong> · Alle bedrijven, medewerkers, certificeringen en KPI’s zijn voorbeeldgegevens. Geen formele veiligheidsvrijgave.</span></div>}
-    {features.legacyDemoEnabled&&internal&&tab!=='legacy'&&<div className="ws-legacy-bar"><Database size={16}/><span>Mis je het uitgebreide planbord, de ondertekende werkbonnen, AI-intake of factuur-PDF’s?</span><button onClick={()=>setTab('legacy')}>Open alle V4-modules <ArrowRight size={14}/></button></div>}
+    {features.legacyDemoEnabled&&internal&&tab!=='legacy'&&<div className="ws-legacy-bar"><Database size={16}/><span>Planbord, werkbon-app, klantenbestand met fabriekspaspoorten en AI-intake vind je in de hoofdapp — met dezelfde inlog.</span><a href="/">Open de hoofdapp <ArrowRight size={14}/></a></div>}
     {err&&<div className="ws-error" role="alert"><AlertTriangle size={17}/>{err}<button onClick={()=>setErr('')} aria-label="Sluit foutmelding"><X size={15}/></button></div>}
     {ok&&<div className="ws-success" role="status"><CheckCircle2 size={17}/>{ok}<button onClick={()=>setOk('')} aria-label="Sluit melding"><X size={15}/></button></div>}
 
@@ -154,7 +154,7 @@ export default function Workspace(){
       <div className="ws-board"><div className="ws-table-wrap"><table className="ws-table"><thead><tr><th>Opdracht</th><th>Dienst</th><th>Uitvoering</th><th>Status</th><th></th></tr></thead><tbody>{orders.slice(0,6).map(o=><tr key={o.id} onClick={()=>choose(o)}><td><strong>{o.titel}</strong><small>{o.klant_naam}</small></td><td>{o.dienst}</td><td>{nlDate(o.datum)}</td><td><Pill status={o.status}/></td><td><ChevronRight size={16}/></td></tr>)}</tbody></table>{orders.length===0&&<Empty title="Nog geen opdrachten" desc="Registreer een nieuwe aanvraag om de workflow te beginnen."/>}</div></div>
     </>}
 
-    {tab==='legacy'&&features.legacyDemoEnabled&&<><div className="ws-notice"><ShieldAlert size={20}/><div><strong>Uitgebreide oorspronkelijke V4-demo</strong><p>Dit zijn alle behouden functies, zoals het meerdaags planbord, LMRA, weekstaten, PDF-facturen en AI-intake. Deze demonstratie gebruikt nog de afzonderlijke V4-collectiedatabase en is bewust niet beschikbaar als beveiligd productieportaal.</p></div></div><div className="ws-module-grid">{DEMO_MODULES.map(({name,desc,url,icon:Icon})=><a href={url} className="ws-module" key={name}><span className="ws-module-icon"><Icon size={24}/></span><strong>{name}</strong><p>{desc}</p><span>Open module <ArrowRight size={15}/></span></a>)}</div></>}
+    {tab==='legacy'&&features.legacyDemoEnabled&&<><div className="ws-notice"><ShieldAlert size={20}/><div><strong>Alle modules met één inlog</strong><p>Meerdaags planbord, werkbon-app met LMRA en weekstaten, klantenbestand met fabriekspaspoorten, PDF-facturen en AI-intake. Toegang wordt per rol door de server gecontroleerd.</p></div></div><div className="ws-module-grid">{DEMO_MODULES.map(({name,desc,url,icon:Icon})=><a href={url} className="ws-module" key={name}><span className="ws-module-icon"><Icon size={24}/></span><strong>{name}</strong><p>{desc}</p><span>Open module <ArrowRight size={15}/></span></a>)}</div></>}
 
     {tab==='orders'&&<>
       <div className="ws-filters"><label><Search size={16}/><input aria-label="Zoek opdrachten" placeholder="Zoek opdracht, klant, dienst of locatie…" value={query} onChange={e=>setQuery(e.target.value)}/></label><select aria-label="Filter op status" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="alles">Alle statussen</option>{Object.entries(STATES).map(([v,n])=><option key={v} value={v}>{n}</option>)}</select><span>{filtered.length} van {orders.length} opdrachten</span></div>
