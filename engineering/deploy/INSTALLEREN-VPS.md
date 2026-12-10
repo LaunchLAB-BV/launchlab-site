@@ -65,3 +65,22 @@ Alle data (SQLite) staat in het volume `clearwork-engineering_engineering-data`.
 ## Webserver in Docker (scenario C)
 
 Draait de webserver zelf in een container, dan koppelt het script de app aan dat Docker-netwerk. Voeg daar zelf een site toe voor het domein die doorstuurt naar `http://clearwork-engineering:8080`. Zet bij nginx `proxy_buffering off` en `proxy_read_timeout 15m` (copilot streamt; AI-analyses kunnen enkele minuten duren).
+
+### Op de LaunchLab-VPS (edge-Caddy)
+
+Op de OVH-VPS draait Caddy als container `edge-caddy-1` (map `/opt/edge`) en leest extra sites uit `/opt/edge/sites`. Het script koppelt de app al aan het netwerk `edge`; voeg daarna één site toe:
+
+```bash
+sudo tee /opt/edge/sites/engineering.caddy > /dev/null <<'EOT'
+engineering.launchlab-bv.nl {
+	encode gzip
+	reverse_proxy clearwork-engineering:8080 {
+		flush_interval -1
+	}
+}
+EOT
+sudo docker exec edge-caddy-1 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+sudo docker exec edge-caddy-1 caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+```
+
+Gebruik dezelfde bestandsextensie als de andere bestanden in `/opt/edge/sites` (zie de `import`-regel in `/opt/edge/Caddyfile`).
