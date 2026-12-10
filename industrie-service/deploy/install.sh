@@ -237,4 +237,14 @@ if [ -n "${NIEUW_WACHTWOORD:-}" ]; then
   echo "Wachtwoord:    ${NIEUW_WACHTWOORD}   <- bewaar dit nu (staat ook in .env)"
 fi
 [ -z "$DOMEIN" ] && echo "Nog geen domein gekoppeld. Draai opnieuw met: sudo DOMEIN=industrie.jouwdomein.nl bash deploy/install.sh"
+DEMO="$(grep -E '^DEMO_ACCOUNTS=' .env | cut -d= -f2 || true)"
+if [ "$DEMO" = 1 ]; then
+  DEMO_PW="$(grep -E '^DEMO_PASSWORD=' .env | cut -d= -f2- || true)"
+  echo "Demo-accounts: AAN. Klant NoordChem: klant@demo.clearwork.local, overige: klant.<klantcode>@demo.clearwork.local"
+  echo "Demo-wachtwoord: ${DEMO_PW:-ClearworkDemo2026!}"
+else
+  echo "Demo-accounts: UIT. Aanzetten: zet DEMO_ACCOUNTS=1 in .env en draai dit script opnieuw."
+fi
+echo "Alle accounts tonen:   sudo docker compose -p $PROJECT exec $CONTAINER node server/beheer.js lijst"
+echo "Wachtwoord instellen:  sudo docker compose -p $PROJECT exec $CONTAINER node server/beheer.js wachtwoord <e-mail> <nieuw>"
 echo "De andere apps op deze server zijn niet aangepast."

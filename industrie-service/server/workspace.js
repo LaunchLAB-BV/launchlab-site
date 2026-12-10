@@ -26,6 +26,7 @@ const safe=(v,n=255)=>String(v??'').trim().slice(0,n);
 const now=()=>new Date().toISOString();
 const hash=(v,salt)=>crypto.scryptSync(v,salt,64).toString('hex');
 const hashToken=(v)=>crypto.createHash('sha256').update(v).digest('hex');
+export {hash as hashWachtwoord};
 const fail=(res,status,fout)=>res.status(status).json({fout});
 const boolean=(v)=>v===true||v===1||v==='true';
 const CUSTOMER_PRIVATE=['risicos','materialen','werkvergunning','medewerker_id','uitvoering','werk_start','werk_einde'];
@@ -77,7 +78,14 @@ export function workspaceRouter({dataDir,demoAccounts=process.env.DEMO_ACCOUNTS=
       ...KLANTEN_SEED.filter(k=>k.id!=='noordchem').map(k=>[`klant.${k.id}`,`${k.contacten?.[0]?.naam||'Contact'} (${k.naam.replace(/ B\.V\.$/,'')})`,'klant',k.id])];
     for(const [prefix,naam,rol,klantId] of accounts){
       const email=`${prefix}@demo.clearwork.local`;
-      if(!q('SELECT id FROM gebruikers WHERE email=?',email))insertUser({naam,email,rol,klantId,password:pwd});
+      const bestaand=q('SELECT id FROM gebruikers WHERE email=?',email);
+      if(!bestaand)insertUser({naam,email,rol,klantId,password:pwd});
+      else{
+        // Demo-accounts (alleen @demo.clearwork.local) bij elke start gelijktrekken: zo werken ze ook na een
+        // upgrade vanaf v5 of na een gewijzigd DEMO_PASSWORD, en zijn ze aan het juiste demobedrijf gekoppeld.
+        const salt=crypto.randomBytes(16).toString('hex');
+        run('UPDATE gebruikers SET naam=?,rol=?,klant_id=?,salt=?,hash=?,actief=1 WHERE id=?',naam,rol,klantId||null,salt,hash(pwd,salt),bestaand.id);
+      }
     }
   }
   // Alleen bij een reeds aanwezige lokale demo-gebruiker, nooit in een bestaande productieaccount.
@@ -127,7 +135,8 @@ export function workspaceRouter({dataDir,demoAccounts=process.env.DEMO_ACCOUNTS=
   // Sessiecheck zonder 401: de frontend gebruikt dit om te bepalen of het inlogscherm nodig is.
   router.get('/sessie',(req,res)=>{const s=sessieGebruiker(req);res.json({user:s?{...userView(s.user),klantNaam:s.user.klant_id?q('SELECT naam FROM klanten WHERE id=?',s.user.klant_id)?.naam||null:null}:null});});
   router.post('/login',(req,res)=>{
-    const ip=req.ip||'unknown';let limiter=limit.get(ip)||{count:0,since:Date.now()};
+    // Begrens per IP-adres én e-mailadres: achter een proxy delen bezoekers soms één adres.
+    const ip=(req.ip||'unknown')+'|'+safe(req.body?.email).toLowerCase();let limiter=limit.get(ip)||{count:0,since:Date.now()};
     if(Date.now()-limiter.since>15*60*1000){limiter={count:0,since:Date.now()};limit.delete(ip);}
     if(limiter.count>=15)return fail(res,429,'Te veel inlogpogingen; probeer later opnieuw');
     const email=safe(req.body?.email).toLowerCase(),pw=String(req.body?.password||'');
@@ -171,6 +180,12 @@ export function workspaceRouter({dataDir,demoAccounts=process.env.DEMO_ACCOUNTS=
     if(rol==='klant'&&(!safe(klantId)||!q('SELECT id FROM klanten WHERE id=?',safe(klantId))))return fail(res,400,'Klantaccount vereist een bestaande klantcode');
     if(q('SELECT id FROM gebruikers WHERE email=?',safe(email).toLowerCase()))return fail(res,409,'E-mail bestaat al');
     const id=insertUser({naam,email,rol,klantId,password});audit(req.user.id,'USER_CREATED',null,`rol=${rol};id=${id}`);res.status(201).json({id});
+  });
+  router.post('/users/:id/password',roles('management'),(req,res)=>{
+    const u=q('SELECT id,email FROM gebruikers WHERE id=?',req.params.id);if(!u)return fail(res,404,'Gebruiker niet gevonden');
+    const password=String(req.body?.password||'');if(password.length<12)return fail(res,400,'Wachtwoord moet minimaal 12 tekens bevatten');
+    const salt=crypto.randomBytes(16).toString('hex');run('UPDATE gebruikers SET salt=?,hash=? WHERE id=?',salt,hash(password,salt),u.id);
+    run('DELETE FROM sessies WHERE gebruiker_id=?',u.id);audit(req.user.id,'USER_PASSWORD_RESET',null,`id=${u.id}`);res.json({ok:true});
   });
   router.get('/customers',roles('binnendienst','werkvoorbereiding','management'),(_req,res)=>res.json(all('SELECT * FROM klanten ORDER BY naam')));
   router.post('/customers',roles('binnendienst','management'),(req,res)=>{

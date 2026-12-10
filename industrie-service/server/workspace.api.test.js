@@ -92,3 +92,31 @@ test('dossiers en opmerkingen blijven gebonden aan klant en zichtbaarheid',async
  assert.equal(latest.some(x=>x.id===pub.value.id),true);
  assert.equal((await request('klant',`/orders/${id}/files/${priv.value.id}`)).status,403);
 });
+
+test('beheer kan een wachtwoord resetten; alleen management', async()=>{
+ const users=await request('management','/team');assert.equal(users.status,200);
+ const delta=users.value.find(u=>u.email==='klant.delta-coatings@demo.clearwork.local');assert.ok(delta,'demo-klant Delta bestaat');
+ assert.equal((await request('binnendienst',`/users/${delta.id}/password`,{method:'POST',body:{password:'NieuwWachtwoord123'}})).status,403);
+ assert.equal((await request('management',`/users/${delta.id}/password`,{method:'POST',body:{password:'kort'}})).status,400);
+ assert.equal((await request('management',`/users/${delta.id}/password`,{method:'POST',body:{password:'NieuwWachtwoord123'}})).status,200);
+ const ok=await request(null,'/login',{method:'POST',body:{email:delta.email,password:'NieuwWachtwoord123'}});assert.equal(ok.status,200);
+});
+
+test('mislukte pogingen op het ene account blokkeren een ander account niet', async()=>{
+ for(let i=0;i<16;i++)await request(null,'/login',{method:'POST',body:{email:'bestaat.niet@demo.clearwork.local',password:'fout'}});
+ const geblokt=await request(null,'/login',{method:'POST',body:{email:'bestaat.niet@demo.clearwork.local',password:'fout'}});assert.equal(geblokt.status,429);
+ const ander=await request(null,'/login',{method:'POST',body:{email:'klant.zoutkust@demo.clearwork.local',password:'ClearworkDemo2026!'}});assert.equal(ander.status,200);
+});
+
+test('demo-accounts uit een oudere installatie worden bij de start gelijkgetrokken', async()=>{
+ const {DatabaseSync}=await import('node:sqlite');
+ const d=fs.mkdtempSync(path.join(os.tmpdir(),'cw-v5-upgrade-'));
+ const eerst=maakApp({dataDir:d});eerst.locals.sluit();
+ const db=new DatabaseSync(path.join(d,'workspace.db'));
+ db.prepare("UPDATE gebruikers SET klant_id='klant-demo', hash='00' WHERE email='klant@demo.clearwork.local'").run();db.close();
+ const opnieuw=maakApp({dataDir:d});const s=opnieuw.listen(0);
+ try{
+  const r=await fetch(`http://127.0.0.1:${s.address().port}/api/workspace/login`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:'klant@demo.clearwork.local',password:'ClearworkDemo2026!'})});
+  assert.equal(r.status,200);assert.equal((await r.json()).user.klant_id ?? 'noordchem','noordchem');
+ }finally{opnieuw.locals.sluit();s.close();fs.rmSync(d,{recursive:true,force:true});}
+});

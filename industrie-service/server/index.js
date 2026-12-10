@@ -29,6 +29,8 @@ export function maakApp({ dataDir = DATA_DIR } = {}) {
   seedKlanten();
   const app = express();
   app.disable("x-powered-by");
+  // Achter Caddy/nginx (zelfde server of Docker-netwerk): echte bezoekers-IP en https uit X-Forwarded-* halen.
+  app.set("trust proxy", "loopback, linklocal, uniquelocal");
   app.use((req,res,next)=>{
     res.set({
       "X-Content-Type-Options": "nosniff",

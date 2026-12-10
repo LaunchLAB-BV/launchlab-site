@@ -91,6 +91,20 @@ Daarna:
 
 ---
 
+## Inloggen lukt niet? Accounts en wachtwoorden
+
+```bash
+cd /opt/industrie-service
+sudo docker compose exec industrie-service node server/beheer.js lijst
+sudo docker compose exec industrie-service node server/beheer.js wachtwoord klant@demo.clearwork.local NieuwWachtwoord2026
+```
+
+- **Staat de klant niet in de lijst?** Dan staan de demo-accounts uit. Zet `DEMO_ACCOUNTS=1` in `.env` en draai `sudo bash deploy/install.sh` opnieuw.
+  Demo-accounts: `klant@demo.clearwork.local` (NoordChem) en `klant.<klantcode>@demo.clearwork.local` (bijv. `klant.delta-coatings@…`).
+  Wachtwoord: `DEMO_PASSWORD` uit `.env`, of `ClearworkDemo2026!` als dat leeg is. Bij elke start worden de demo-accounts hierop gezet.
+- **"Te veel inlogpogingen":** wacht 15 minuten. De blokkade geldt per e-mailadres.
+- **Echte klanten:** maak ze aan in `/workspace` → *Gebruikersbeheer*. Daar kun je ook per account het wachtwoord resetten.
+
 ## Dagelijks beheer
 
 Alle commando's voer je uit in `/opt/industrie-service`:

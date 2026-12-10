@@ -5,7 +5,7 @@ import {
   LockKeyhole,LayoutDashboard,Package,FolderOpen,MessageSquare,Download,Upload,
   SlidersHorizontal,Search,Clock,Truck,Building2,ChevronRight,Menu,X,Save,
   ExternalLink,Activity,UserRoundCheck,ShieldAlert,History,Eye,EyeOff,ClipboardCheck,
-  Wrench,FileUp,BriefcaseBusiness,Database,Copy,Filter,MapPin
+  Wrench,FileUp,BriefcaseBusiness,Database,Copy,Filter,MapPin,KeyRound
 } from 'lucide-react';
 import './workspace.css';
 
@@ -106,6 +106,7 @@ export default function Workspace({gebruiker,uitloggen}){
  const createAsset=()=>mutate(async()=>{await api('/assets',{method:'POST',body:newAsset});setModal(null);setNewAsset({status:'beschikbaar'});},'Materieel toegevoegd');
  const updateAsset=()=>mutate(async()=>{await api(`/assets/${assetEdit.id}`,{method:'PATCH',body:assetEdit});setAssetEdit(null);},'Materieel bijgewerkt');
  const createUser=()=>mutate(async()=>{await api('/users',{method:'POST',body:newUser});setModal(null);setNewUser({});},'Gebruiker toegevoegd');
+ const resetWachtwoord=(m)=>{const pw=window.prompt(`Nieuw wachtwoord voor ${m.email} (minimaal 12 tekens):`);if(!pw)return;mutate(async()=>{await api(`/users/${m.id}/password`,{method:'POST',body:{password:pw}});},`Wachtwoord van ${m.naam} gewijzigd`);};
  const addNote=()=>mutate(async()=>{await api(`/orders/${selected.id}/notes`,{method:'POST',body:{tekst:note,zichtbaar_voor_klant:notePublic}});setNote('');setNotePublic(false);},'Opmerking toegevoegd');
  const addFile=async(e)=>{const file=e.target.files?.[0];if(!file||!selected)return;if(file.size>10*1024*1024){setErr('Bestand mag maximaal 10 MB zijn');return;}
    await guard(async()=>{await api(`/orders/${selected.id}/files${user.rol==='klant'?'':(notePublic?'?voor_klant=1':'')}`,{method:'POST',body:file,headers:{'Content-Type':file.type,'X-Bestandsnaam':file.name}});await loadDetail(selected.id);setOk('Bijlage opgeslagen in opdrachtdossier');});e.target.value='';};
@@ -183,7 +184,7 @@ export default function Workspace({gebruiker,uitloggen}){
 
     {tab==='kpis'&&role==='management'&&<><div className="ws-metrics"><div><small>Totaal opdrachten</small><strong>{kpis?.totaal??0}</strong></div><div><small>Gepland komende week</small><strong>{kpis?.geplandDezeWeek??0}</strong></div><div><small>Geregistreerde uren</small><strong>{kpis?.geregistreerdeUren??0}</strong></div><div><small>Materieelsignalen</small><strong>{kpis?.materieelSignalen??0}</strong></div></div><div className="ws-two-cols"><section className="ws-card"><h2>Voortgang per status</h2>{Object.entries(STATES).map(([key,label])=><div className="ws-status-bar" key={key}><span>{label}</span><div><i style={{width:`${((kpis?.perStatus?.[key]||0)/Math.max(kpis?.totaal||1,1))*100}%`}}/></div><strong>{kpis?.perStatus?.[key]||0}</strong></div>)}</section><section className="ws-card"><h2>Audittrail</h2><div className="ws-audit-scroll">{audit.map((item,i)=><div className="ws-audit-row" key={i}><span>{new Date(item.tijd).toLocaleString('nl-NL')}</span><strong>{item.naam}</strong><span>{item.actie}</span><code>{item.opdracht_id?.slice(0,8)||'—'}</code></div>)}</div></section></div></>}
 
-    {tab==='users'&&role==='management'&&<><div className="ws-section-head"><h2>Accounts en toegangsrechten</h2><button className="ws-primary" onClick={()=>setModal('user')}><Plus size={16}/> Nieuw account</button></div><div className="ws-board ws-table-wrap"><table className="ws-table"><thead><tr><th>Naam</th><th>E-mailadres</th><th>Rol</th><th>Klantcode</th></tr></thead><tbody>{team.map(m=><tr key={m.id}><td><strong>{m.naam}</strong></td><td>{m.email}</td><td>{TITLES[m.rol]}</td><td>{m.klant_id||'Intern'}</td></tr>)}</tbody></table></div><div className="ws-notice"><LockKeyhole size={18}/><div><strong>Server-side autorisatie</strong><p>Een gebruikersrol bepaalt toegang tot orders, bestanden, werkbonnen en mutaties. Nieuwe klantaccounts vereisen een klantcode. Gebruik nooit demo-wachtwoorden op een publieke installatie.</p></div></div></>}
+    {tab==='users'&&role==='management'&&<><div className="ws-section-head"><h2>Accounts en toegangsrechten</h2><button className="ws-primary" onClick={()=>setModal('user')}><Plus size={16}/> Nieuw account</button></div><div className="ws-board ws-table-wrap"><table className="ws-table"><thead><tr><th>Naam</th><th>E-mailadres</th><th>Rol</th><th>Klantcode</th><th></th></tr></thead><tbody>{team.map(m=><tr key={m.id}><td><strong>{m.naam}</strong></td><td>{m.email}</td><td>{TITLES[m.rol]}</td><td>{m.klant_id||'Intern'}</td><td><button className="ws-button" onClick={()=>resetWachtwoord(m)}><KeyRound size={14}/> Wachtwoord</button></td></tr>)}</tbody></table></div><div className="ws-notice"><LockKeyhole size={18}/><div><strong>Server-side autorisatie</strong><p>Een gebruikersrol bepaalt toegang tot orders, bestanden, werkbonnen en mutaties. Nieuwe klantaccounts vereisen een klantcode. Gebruik nooit demo-wachtwoorden op een publieke installatie.</p></div></div></>}
 
    </div>
   </main>
