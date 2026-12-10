@@ -30,7 +30,7 @@ Workflowregels die de server afdwingt:
 
 - Machineverordening (EU) 2023/1230 (vanaf 20-01-2027) en Machinerichtlijn 2006/42/EG; het regime volgt automatisch uit de datum van in de handel brengen.
 - LVD, EMC, PED, ATEX (product en werkplek), RED, CRA, AI-verordening, CPR (EN 1090), RoHS, Arbobesluit.
-- 40 normen (A/B/C) met clausuleverwijzingen in eigen woorden, zonder normtekst.
+- 39 normen (A/B/C) met clausuleverwijzingen in eigen woorden, zonder normtekst.
 - Toepasselijkheidswizard: 17 kenmerken bepalen wetgeving, normen en aandachtspunten (hoog-risicomachine, niet voltooide machine, ingrijpende wijziging, cyber).
 
 **Modules per project:** scope en regelgeving, eisen met verificatie en bewijs, risicobeoordeling (gevarengroepen EN ISO 12100 bijlage B, levensfasen, hybride schatting Se × (Fr+Pr+Av), drie-stappenmethode, restrisico), veiligheidsfuncties (PLr via risicograaf, behaald PL via vereenvoudigde methode, validatie), berekeningen, technisch dossier, wijzigingen, copilot, historie.
