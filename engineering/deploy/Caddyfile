@@ -1,0 +1,10 @@
+# Caddy regelt automatisch een HTTPS-certificaat (Let's Encrypt).
+# VOEG dit blok TOE aan /etc/caddy/Caddyfile (niet overschrijven: daar staan ook de andere apps),
+# vervang domein en poort en voer uit: systemctl reload caddy. deploy/install.sh doet dit automatisch.
+app.jouwdomein.nl {
+	encode gzip
+	reverse_proxy 127.0.0.1:8210 {
+		# Copilot-antwoorden (server-sent events) direct doorgeven
+		flush_interval -1
+	}
+}

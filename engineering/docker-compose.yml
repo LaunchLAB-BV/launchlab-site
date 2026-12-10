@@ -1,0 +1,28 @@
+# Vaste projectnaam: container, netwerk en datavolume heten altijd clearwork-engineering*,
+# ongeacht de mapnaam. Zo botst niets met andere apps (VCE, LaunchLab, Industrie Service) op dezelfde server.
+name: clearwork-engineering
+
+services:
+  engineering:
+    build: .
+    image: clearwork-engineering:1.0.0
+    container_name: clearwork-engineering
+    restart: unless-stopped
+    ports:
+      # Alleen op de server zelf bereikbaar; de webserver (Caddy/nginx) stuurt het domein hierheen.
+      - "${BIND:-127.0.0.1}:${POORT:-8210}:8080"
+    environment:
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-beheer@engineering.local}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      # Optioneel: Claude-AI. Zonder sleutel werkt alles met regelgebaseerde terugval.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      AI_MODEL: ${AI_MODEL:-claude-opus-5-5}
+      AI_WEBSEARCH: ${AI_WEBSEARCH:-0}
+      # Alleen voor een demonstratieserver
+      DEMO_DATA: ${DEMO_DATA:-0}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+    volumes:
+      - engineering-data:/data
+
+volumes:
+  engineering-data:

@@ -1,0 +1,26 @@
+{
+  "name": "clearwork-engineering",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Clearwork Engineering — engineeringproces, risicobeoordeling en CE-dossier voor industriële bedrijven, met AI-ondersteuning",
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c blue,magenta \"node --disable-warning=ExperimentalWarning --watch server/index.js\" \"vite\"",
+    "build": "vite build",
+    "start": "node --disable-warning=ExperimentalWarning server/index.js",
+    "test": "node --disable-warning=ExperimentalWarning --test server/*.test.js"
+  },
+  "engines": { "node": ">=22.13" },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.19.0",
+    "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^6.3.1",
+    "concurrently": "^10.1.0",
+    "lucide-react": "^1.89.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "vite": "^8.4.2"
+  }
+}
