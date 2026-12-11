@@ -1,0 +1,213 @@
+# Standalone production stack. Do not combine with docker-compose.yml.
+name: frendie
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+x-hardened: &hardened
+  init: true
+  read_only: true
+  tmpfs:
+    - /tmp:rw,noexec,nosuid,size=64m
+  security_opt:
+    - no-new-privileges:true
+  cap_drop:
+    - ALL
+  stop_grace_period: 35s
+  logging: *logging
+
+x-operations: &operations
+  <<: *hardened
+  image: ${FRENDIE_OPERATIONS_IMAGE:-frendie-operations:local}
+  build:
+    context: .
+    target: operations
+
+# Explicit allowlists: administrator/owner credentials never enter the web process.
+x-runtime-env: &runtime-env
+  NODE_ENV: production
+  NEXT_TELEMETRY_DISABLED: "1"
+  APP_URL: ${APP_URL:?Vul APP_URL in}
+  PILOT_REGION: ${PILOT_REGION:-groningen}
+  DEMO_MODE: "false"
+  SESSION_DAYS: ${SESSION_DAYS:-14}
+  CHAT_RETENTION_DAYS: ${CHAT_RETENTION_DAYS:-30}
+  REPORT_EVIDENCE_RETENTION_DAYS: ${REPORT_EVIDENCE_RETENTION_DAYS:-180}
+  MAIL_TRANSPORT: smtp
+  ALLOW_DEV_OUTBOX_IN_PRODUCTION: "false"
+  MAIL_FROM: ${MAIL_FROM:-Frendie <noreply@frendie.example>}
+  SMTP_HOST: ${SMTP_HOST:?Vul SMTP_HOST in .env.production in}
+  SMTP_PORT: ${SMTP_PORT:-587}
+  SMTP_SECURE: ${SMTP_SECURE:-false}
+  SMTP_USER: ${SMTP_USER:-}
+  SMTP_PASS: ${SMTP_PASS:-}
+  VAPID_SUBJECT: ${VAPID_SUBJECT:-}
+  VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+  VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+
+x-owner-env: &owner-env
+  NODE_ENV: production
+  MIGRATION_DATABASE_URL: postgresql://frendie_owner:${POSTGRES_OWNER_PASSWORD:?Voer eerst de Docker-setup uit}@db:5432/frendie
+
+services:
+  db:
+    image: postgres:16-bookworm
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Voer eerst de Docker-setup uit}
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    volumes:
+      - frendie-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -h 127.0.0.1 -U postgres -d postgres]
+      interval: 5s
+      timeout: 5s
+      start_period: 15s
+      retries: 20
+    logging: *logging
+    # Deliberately no host port. Only containers on this project network can connect.
+
+  bootstrap:
+    <<: *operations
+    restart: "no"
+    command: [node, scripts/docker-bootstrap.mjs]
+    environment:
+      POSTGRES_HOST: db
+      POSTGRES_ADMIN_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Voer eerst de Docker-setup uit}
+      POSTGRES_OWNER_PASSWORD: ${POSTGRES_OWNER_PASSWORD:?Voer eerst de Docker-setup uit}
+      POSTGRES_APP_PASSWORD: ${POSTGRES_APP_PASSWORD:?Voer eerst de Docker-setup uit}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  migrate:
+    <<: *operations
+    restart: "no"
+    command: [node, --import, tsx, scripts/migrate.ts]
+    environment: *owner-env
+    depends_on:
+      bootstrap:
+        condition: service_completed_successfully
+
+  web:
+    <<: *hardened
+    image: ${FRENDIE_WEB_IMAGE:-frendie-web:local}
+    build:
+      context: .
+      target: web
+    restart: unless-stopped
+    environment:
+      <<: *runtime-env
+      DATABASE_URL: postgresql://frendie_app:${POSTGRES_APP_PASSWORD:?Voer eerst de Docker-setup uit}@db:5432/frendie
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-}
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+      - /app/.next/cache:rw,noexec,nosuid,size=128m,uid=1000,gid=1000
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, node, -e, "fetch('http://127.0.0.1:3000/api/health',{signal:AbortSignal.timeout(4000)}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 6s
+      start_period: 30s
+      retries: 5
+
+  jobs:
+    <<: *operations
+    restart: unless-stopped
+    stop_grace_period: 90s
+    command: [node, --import, tsx, scripts/dispatch.ts, --watch]
+    environment:
+      <<: [*runtime-env, *owner-env]
+      DATABASE_URL: postgresql://frendie_owner:${POSTGRES_OWNER_PASSWORD:?Voer eerst de Docker-setup uit}@db:5432/frendie
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: [CMD, node, --input-type=module, -e, "import pg from 'pg';const c=new pg.Client({connectionString:process.env.MIGRATION_DATABASE_URL,connectionTimeoutMillis:3000,query_timeout:4000});try{await c.connect();const r=await c.query(\"SELECT EXISTS(SELECT 1 FROM job_runs WHERE status='success' AND finished_at>now()-interval '3 minutes') AS ok\");process.exitCode=r.rows[0]?.ok?0:1}catch{process.exitCode=1}finally{await c.end().catch(()=>{})}"]
+      interval: 60s
+      timeout: 10s
+      start_period: 90s
+      retries: 3
+
+  admin:
+    <<: *operations
+    profiles: [tools]
+    entrypoint: [node, --import, tsx, scripts/admin-grant.ts]
+    command: []
+    environment: *owner-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  backup:
+    <<: *operations
+    profiles: [tools]
+    command: [node, scripts/backup.mjs]
+    environment:
+      BACKUP_DATABASE_URL: ${BACKUP_DATABASE_URL:-postgresql://frendie_owner:${POSTGRES_OWNER_PASSWORD:?Voer eerst de Docker-setup uit}@db:5432/frendie}
+      BACKUP_DIRECTORY: /backups
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - type: bind
+        source: ${BACKUP_PATH:-./backups}
+        target: /backups
+        bind:
+          create_host_path: false
+
+  restore-check:
+    <<: *operations
+    profiles: [tools]
+    command: [node, scripts/restore-check.mjs]
+    environment:
+      BACKUP_DATABASE_URL: ${BACKUP_DATABASE_URL:-postgresql://frendie_owner:${POSTGRES_OWNER_PASSWORD:?Voer eerst de Docker-setup uit}@db:5432/frendie}
+      RESTORE_DATABASE_URL: ${RESTORE_DATABASE_URL:-}
+      BACKUP_FILE: ${RESTORE_BACKUP_FILE:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - type: bind
+        source: ${BACKUP_PATH:-./backups}
+        target: /backups
+        read_only: true
+        bind:
+          create_host_path: false
+
+  proxy:
+    image: caddy:2-alpine
+    profiles: [https]
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:-frendie.example}
+      ACME_EMAIL: ${ACME_EMAIL:-}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+    security_opt:
+      - no-new-privileges:true
+    logging: *logging
+
+volumes:
+  frendie-pg:
+  caddy-data:
+  caddy-config:

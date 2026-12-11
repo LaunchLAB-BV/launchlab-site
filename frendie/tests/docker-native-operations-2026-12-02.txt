@@ -1,0 +1,31 @@
+(node:12) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Database en afzonderlijke Frendie-rollen zijn gereed. Bestaande gegevens zijn behouden.
+(node:20) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Migraties up-to-date.
+(node:37) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Demo geseed: 11 profielen, 17 plannen (15 gepubliceerd, 2 afgerond), 1 kring.
+(node:50) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:50) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Demo geseed: 11 profielen, 17 plannen (15 gepubliceerd, 2 afgerond), 1 kring.
+(node:79) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Database en afzonderlijke Frendie-rollen zijn gereed. Bestaande gegevens zijn behouden.
+(node:92) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS repeated seed / bootstrap data preservation { users: 11, plans: 17, circles: 1 }
+{"job":"frendie-dispatch","status":"success","counts":{"cleanup":{"plansCompleted":0,"messagesDeleted":0,"evidencePurged":0,"sessionsDeleted":0,"tokensDeleted":0,"devMailsDeleted":0,"notificationsDeleted":0},"waitlist":{"processed":0},"reminders":0,"delivery":{"claimed":0,"sent":0,"preview":0,"deferred":0,"skipped":0,"retried":0,"failed":0}}}
+(node:106) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:106) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"job":"frendie-dispatch","status":"skipped","reason":"another_worker_active"}
+(node:131) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+PASS dispatcher overlap protection
+PASS graceful idle SIGTERM 15 ms
+PASS successful job rows 4

@@ -1,0 +1,4 @@
+Docker Compose version v5.8.1
+Local: valid, all profiles, restricted web credentials, no database host port, ordered migrations.
+Production: valid, all profiles, restricted web credentials, no database host port, ordered migrations.
+No Docker daemon or container execution was used for this validation.

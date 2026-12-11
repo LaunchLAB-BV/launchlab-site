@@ -1,0 +1,122 @@
+[
+  {
+    "check": "Welkomstpagina rendert op mobiel zonder overflow",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "check": "A registreert, doorloopt onboarding en bevestigt e-mail",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "check": "12a. Lege feed toont bruikbare vervolgstap",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "check": "A publiceert een plan (capaciteit 2)",
+    "ok": true,
+    "detail": "dd6ebce0-a66b-4435-a81e-0e133fba85a9"
+  },
+  {
+    "check": "B registreert apart, vindt het plan, doet mee en ziet het onder Mijn plannen",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "check": "5. Dubbelklik op ‘Ik doe mee’ gaf geen dubbele deelname",
+    "ok": true,
+    "detail": "(2 deelnames in database)"
+  },
+  {
+    "check": "Beide gebruikers wisselen realtime berichten uit in de planchat",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "check": "Chat haalt een gemist bericht op zodra het tabblad opnieuw focus krijgt",
+    "ok": true,
+    "detail": "(gemist SSE-signaal; echte API-catch-up bij focus, zonder paginaherlading)"
+  },
+  {
+    "check": "2. Na verversen, uitloggen en opnieuw inloggen blijven gegevens en rechten correct",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "check": "3. Derde gebruiker leest geen chat, exacte plek of deelnemers (UI én API)",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "check": "Gedeelde planlink toont uitgelogd alleen publieke informatie",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "check": "6. Uitschrijven trekt chattoegang ook op een bestaande realtimeverbinding in",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "check": "6b. De vrijgekomen plaats kan door een ander worden ingenomen",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "check": "8. Tijdwijziging is zichtbaar voor bestaande deelnemer + melding",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "check": "12b. Verlopen sessie leidt naar inloggen met uitleg en terugkeer",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "check": "7+8. Annulering zichtbaar bij deelnemer, chat alleen-lezen, geen nieuwe deelname",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "check": "10. Melding komt bij moderatie; gewone gebruiker heeft geen toegang; moderator verbergt plan",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "check": "12c. Geweigerde locatiepermissie geeft handmatige plaatskeuze",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "check": "12d. Mislukte opslag toont uitleg hoe verder te gaan",
+    "ok": true,
+    "detail": ""
+  },
+  {
+    "check": "Beschikbaarheid wordt opgeslagen en blijft na herladen behouden",
+    "ok": true,
+    "detail": "(vrijdag 18:00–20:00 na volledige herlading)"
+  },
+  {
+    "check": "Meldingsvoorkeuren en stille uren blijven na herladen behouden",
+    "ok": true,
+    "detail": "(herinneringen uit; stille uren 21:15–07:45 na herladen)"
+  },
+  {
+    "check": "Onzekere planopslag bewaart invoer en voorkomt onbedoeld opnieuw publiceren",
+    "ok": true,
+    "detail": "(HTTP502 geïnjecteerd; tekst behouden, één POST, retry pas na expliciete controle)"
+  },
+  {
+    "check": "13. Hoofdschermen zonder horizontale overflow op mobiel (390px) en desktop (1280px)",
+    "ok": true,
+    "detail": "(24 pagina-weergaven)"
+  },
+  {
+    "check": "Toetsenbord: skiplink en logische focusvolgorde op inloggen",
+    "ok": true,
+    "detail": "(volgorde: skiplink → Frendie, naar de welkomstpagina → A → email)"
+  }
+]

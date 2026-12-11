@@ -1,0 +1,106 @@
+{
+  "description": "Illustrative activity photography; these photos do not depict actual Frendie members or events.",
+  "license_note": "Each source photo is labeled free to use under the Unsplash License. No claim is made about individual model or property releases.",
+  "photos": [
+    {
+      "file": "friends.webp",
+      "source_page": "https://unsplash.com/photos/people-laughing-at-cafe-table-JvAhh4FNqSU",
+      "download_url": "https://images.unsplash.com/photo-1790749871044-3a4e689a8f24?auto=format&fit=max&w=1600&q=80&fm=webp",
+      "author": "Vitaly Gariev",
+      "license": "Unsplash License",
+      "license_url": "https://unsplash.com/license",
+      "downloaded_on": "2026-11-30",
+      "bytes": 189838
+    },
+    {
+      "file": "coffee.webp",
+      "source_page": "https://unsplash.com/photos/two-cups-of-coffee-with-latte-art-on-a-table-FES3gmB70Qk",
+      "download_url": "https://images.unsplash.com/photo-1769775092114-c569476f89ae?auto=format&fit=max&w=1200&q=80&fm=webp",
+      "author": "Haberdoedas",
+      "license": "Unsplash License",
+      "license_url": "https://unsplash.com/license",
+      "downloaded_on": "2026-11-30",
+      "bytes": 100932
+    },
+    {
+      "file": "walk.webp",
+      "source_page": "https://unsplash.com/photos/cbKrVwjtm_g",
+      "download_url": "https://images.unsplash.com/photo-1731154483235-49e1498d7f71?auto=format&fit=max&w=1200&q=80&fm=webp",
+      "author": "Tobias Rademacher",
+      "license": "Unsplash License",
+      "license_url": "https://unsplash.com/license",
+      "downloaded_on": "2026-11-30",
+      "bytes": 663448
+    },
+    {
+      "file": "concert.webp",
+      "source_page": "https://unsplash.com/photos/crowd-at-a-concert-with-bright-stage-lights-hRwq6SvX0PE",
+      "download_url": "https://images.unsplash.com/photo-1767677764533-83e1cab46a46?auto=format&fit=max&w=1200&q=80&fm=webp",
+      "author": "Jingtao",
+      "license": "Unsplash License",
+      "license_url": "https://unsplash.com/license",
+      "downloaded_on": "2026-11-30",
+      "bytes": 542718
+    },
+    {
+      "file": "boardgames.webp",
+      "source_page": "https://unsplash.com/photos/a-man-sitting-at-a-table-playing-a-board-game-7gagNAbWocg",
+      "download_url": "https://images.unsplash.com/photo-1676385816437-51db716d18b2?auto=format&fit=max&w=1200&q=80&fm=webp",
+      "author": "2H Media",
+      "license": "Unsplash License",
+      "license_url": "https://unsplash.com/license",
+      "downloaded_on": "2026-11-30",
+      "bytes": 102446
+    },
+    {
+      "file": "cycling.webp",
+      "source_page": "https://unsplash.com/de/fotos/eine-gruppe-von-leuten-die-fahrrad-fahren-T8hDmI0T5y8",
+      "download_url": "https://images.unsplash.com/photo-1735216228027-fe31c23474ce?auto=format&fit=max&w=1200&q=80&fm=webp",
+      "author": "Rapha Wilde",
+      "license": "Unsplash License",
+      "license_url": "https://unsplash.com/license",
+      "downloaded_on": "2026-11-30",
+      "bytes": 139418
+    },
+    {
+      "file": "food.webp",
+      "source_page": "https://unsplash.com/photos/friends-enjoying-food-and-drinks-at-an-outdoor-cafe-table-NfO0dUwM-iE",
+      "download_url": "https://images.unsplash.com/photo-1773504356091-222ee58cfd23?auto=format&fit=max&w=1200&q=80&fm=webp",
+      "author": "Andrii Solok",
+      "license": "Unsplash License",
+      "license_url": "https://unsplash.com/license",
+      "downloaded_on": "2026-11-30",
+      "bytes": 518916
+    },
+    {
+      "file": "creative.webp",
+      "source_page": "https://unsplash.com/photos/two-women-are-painting-in-an-art-studio-ZLwoYZrHX64",
+      "download_url": "https://images.unsplash.com/photo-1752649936829-3d55a34689a0?auto=format&fit=max&w=1200&q=80&fm=webp",
+      "author": "Vitaly Gariev",
+      "license": "Unsplash License",
+      "license_url": "https://unsplash.com/license",
+      "downloaded_on": "2026-11-30",
+      "bytes": 90870
+    },
+    {
+      "file": "film.webp",
+      "source_page": "https://unsplash.com/photos/empty-red-cinema-seats-with-projector-beam-eg3kfOaN3U4",
+      "download_url": "https://images.unsplash.com/photo-1774619755413-7c31ab3aabc3?auto=format&fit=max&w=1200&q=80&fm=webp",
+      "author": "Andrii Solok",
+      "license": "Unsplash License",
+      "license_url": "https://unsplash.com/license",
+      "downloaded_on": "2026-11-30",
+      "bytes": 148030
+    },
+    {
+      "file": "sport.webp",
+      "source_page": "https://unsplash.com/photos/two-people-playing-badminton-in-a-park-at-sunset-jEKZl3Ja-Ds",
+      "download_url": "https://images.unsplash.com/photo-1780929693009-f08722b5265a?auto=format&fit=max&w=1000&q=70&fm=webp",
+      "author": "Ainur Iman",
+      "license": "Unsplash License",
+      "license_url": "https://unsplash.com/license",
+      "downloaded_on": "2026-11-30",
+      "bytes": 644876
+    }
+  ]
+}

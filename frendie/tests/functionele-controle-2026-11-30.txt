@@ -1,0 +1,100 @@
+Frendie functionele controle — 30 november 2026
+
+Herkomst: vastlegging van de daadwerkelijk waargenomen terminaluitvoer bij
+de huidige ontwerpvernieuwing. Dit is een leesbaar uitvoerrecord, geen
+automatisch gegenereerd Vitest-JSON-bestand of hergebruikte browsertestrun.
+
+Project: /workspace/sites/frendie-refresh
+Runtime: Node.js v24.22.3; Vitest v5.1.2; PostgreSQL 16.16
+Database: afzonderlijke frendie_test; app-rol zonder superuser/BYPASSRLS
+
+Eerste poging:
+  npm test
+  Niet gestart: tsx-CLI kon zijn IPC-socket niet openen.
+  Error: listen EPERM: operation not permitted /tmp/tsx-1000/17.pipe
+
+Succesvolle uitvoering, in één uitvoeromgeving met tijdelijke PostgreSQL:
+  node --env-file=.env.test --import tsx scripts/migrate.ts --reset --quiet
+  node node_modules/vitest/vitest.mjs run
+
+Waargenomen uitvoer:
+
+  Isolated PostgreSQL 16 ready; running migration and full unit/integration suite.
+
+   RUN  v5.1.2 /workspace/sites/frendie-refresh
+
+   Test Files  2 passed (2)
+        Tests  36 passed (36)
+     Start at  21:16:03
+     Duration  5.07s (tests 92%, import 4%, transform 3%)
+
+Proces voltooid met exitcode 0; tijdelijke database gestopt.
+Samenstelling: 14 unittests en 22 database-integratietests.
+
+Niet-blokkerende melding van Vite bij de run:
+  vitest.config.ts gebruikt ESM-syntaxis in een als CommonJS geladen bestand.
+  De toekomstige native config-loader ondersteunt dat niet op dezelfde manier.
+  De huidige testuitvoering voltooide succesvol.
+
+Browsercontrole is niet onderdeel van deze 36 tests.
+
+Aanvullende gerichte controle: ontwikkeldemo-instap
+
+Commando:
+  node node_modules/vitest/vitest.mjs run tests/unit/demo-session.test.ts
+Waargenomen uitvoer:
+   Test Files  1 passed (1)
+        Tests  6 passed (6)
+     Start at  21:20:15
+     Duration  434ms (import 51%, transform 42%, tests 6%, worker 1%)
+Exitcode: 0
+
+Commando na migratie in de tijdelijke PostgreSQL-testomgeving:
+  node node_modules/vitest/vitest.mjs run tests/integration/core.test.ts -t 'Demo-instap database'
+Waargenomen uitvoer:
+   Test Files  1 passed (1)
+        Tests  1 passed | 22 skipped (23)
+     Start at  21:20:21
+     Duration  615ms (tests 53%, transform 24%, import 22%, worker 1%)
+Exitcode: 0
+
+Dit zijn zeven aanvullende gerichte tests. De overige integratietests werden
+in de tweede run bewust overgeslagen; de eerdere volledige run blijft het
+bewijs voor de oorspronkelijke 36 tests.
+
+De zes HTTP-tests zijn na aanscherping van de 404-controle nogmaals gericht
+uitgevoerd: 6/6 geslaagd, start 21:20:55, duur 387ms, exitcode 0. Ook een
+productieverzoek met een ongeldige Origin krijgt nu onvoorwaardelijk 404.
+
+Finale controle na demo-instap en UI-wijzigingen:
+
+  npm run typecheck
+  > next typegen && tsc --noEmit
+  Generating route types...
+  ✓ Types generated successfully
+  Exitcode: 0
+
+  npm run build
+  ▲ Next.js 16.4.6 (Turbopack)
+  ✓ Compiled successfully in 2.3s
+  Finished TypeScript in 3.6s ...
+  ✓ Generating static pages using 8 workers (50/50) in 842ms
+  Finalizing page optimization ...
+  Exitcode: 0
+
+De tijdelijke pagina public/__qa-mobile.html is vóór deze build verwijderd.
+De productiebuild is geen bewijs van een uitgerolde productieomgeving.
+
+Browserbevindingen door de hoofdagent, rechtstreeks waargenomen:
+  - Ontwikkeldemo-inloggen als Chantal; Ontdekken op desktop.
+  - Koffiefilter: 2 resultaten; Vandaag: 0; filters gewist.
+  - Schetsen: deelnemen 1->2, ontmoetingsplek en chat zichtbaar.
+  - Live chatbericht verstuurd en na herladen teruggevonden.
+  - Nieuw concept opgeslagen en zichtbaar onder Mijn plannen.
+  - Schetsen: uitschrijven 2->1, ontmoetingsplek en chat weer verborgen.
+  - Meldingsdialoog geopend en gesloten.
+  - Mobiel frame 390x844, binnenviewport375: Ontdekken en Profiel hadden
+    inhoudsbreedte375 en geen horizontaal scrollen.
+  - Na de laatste routes alleen browserextensiefouten, geen appfouten gezien.
+Echte telefoon/PWA, foto-upload en e-mailprovider niet browser-getest.
+Dit is een verslag van de directe browsercontrole, geen Playwright-run.

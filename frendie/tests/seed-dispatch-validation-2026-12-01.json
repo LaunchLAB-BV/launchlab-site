@@ -1,0 +1,144 @@
+{
+  "checkedAt": "2026-12-01T04:39:55.915Z",
+  "postgres": "16.16",
+  "scope": "Fresh isolated PostgreSQL: migrate, seed twice in the same database with two intervening demo preview drafts, dispatch once; no external delivery",
+  "configurationChecks": {
+    "localDatabase": true,
+    "demo": true,
+    "outbox": true,
+    "noExternalConfig": true
+  },
+  "commands": [
+    {
+      "command": "node --env-file=.env.local --import tsx scripts/migrate.ts --quiet",
+      "exitCode": 0
+    },
+    {
+      "command": "node --env-file=.env.local --import tsx scripts/seed-demo.ts",
+      "exitCode": 0
+    },
+    {
+      "command": "node --env-file=.env.local --import tsx scripts/seed-demo.ts",
+      "exitCode": 0
+    },
+    {
+      "command": "node --env-file=.env.local --import tsx scripts/dispatch.ts",
+      "exitCode": 0
+    }
+  ],
+  "success": true,
+  "migrations": [
+    "001_init.sql",
+    "002_nextlevel.sql",
+    "003_operations.sql"
+  ],
+  "seedCounts": {
+    "users": 11,
+    "demo_users": 11,
+    "profiles": 11,
+    "plans": 17,
+    "demo_plans": 17,
+    "published_plans": 15,
+    "completed_plans": 2,
+    "private_schedules": 1,
+    "circles": 1,
+    "circle_members": 3,
+    "private_responses": 5,
+    "feedback_rows": 5,
+    "external_channel_opt_ins": 0,
+    "push_devices": 0,
+    "queued_deliveries": 0,
+    "dev_outbox_rows": 0
+  },
+  "consentChecks": {
+    "members_without_explicit_consent": 0,
+    "circles_from_unfinished_plans": 0,
+    "demo_pending_responses": 1
+  },
+  "seedCountsFirst": {
+    "users": 11,
+    "demo_users": 11,
+    "profiles": 11,
+    "plans": 17,
+    "demo_plans": 17,
+    "published_plans": 15,
+    "completed_plans": 2,
+    "private_schedules": 1,
+    "circles": 1,
+    "circle_members": 3,
+    "private_responses": 5,
+    "feedback_rows": 5,
+    "external_channel_opt_ins": 0,
+    "push_devices": 0,
+    "queued_deliveries": 0,
+    "dev_outbox_rows": 0
+  },
+  "interveningDemoPreviewDrafts": 2,
+  "orphanCircles": 0,
+  "identicalCountsAfterSecondSeed": true,
+  "dispatchOutput": {
+    "job": "frendie-dispatch",
+    "status": "success",
+    "counts": {
+      "cleanup": {
+        "plansCompleted": 0,
+        "messagesDeleted": 0,
+        "evidencePurged": 0,
+        "sessionsDeleted": 0,
+        "tokensDeleted": 0,
+        "devMailsDeleted": 0,
+        "notificationsDeleted": 0
+      },
+      "waitlist": {
+        "processed": 0
+      },
+      "reminders": 0,
+      "delivery": {
+        "claimed": 0,
+        "sent": 0,
+        "preview": 0,
+        "deferred": 0,
+        "skipped": 0,
+        "retried": 0,
+        "failed": 0
+      }
+    }
+  },
+  "jobs": [
+    {
+      "status": "success",
+      "counts": {
+        "cleanup": {
+          "tokensDeleted": 0,
+          "evidencePurged": 0,
+          "plansCompleted": 0,
+          "devMailsDeleted": 0,
+          "messagesDeleted": 0,
+          "sessionsDeleted": 0,
+          "notificationsDeleted": 0
+        },
+        "delivery": {
+          "sent": 0,
+          "failed": 0,
+          "claimed": 0,
+          "preview": 0,
+          "retried": 0,
+          "skipped": 0,
+          "deferred": 0
+        },
+        "waitlist": {
+          "processed": 0
+        },
+        "reminders": 0
+      },
+      "error_code": null,
+      "finished": true
+    }
+  ],
+  "deliveryCounts": {
+    "demo_reminders": 0,
+    "queued_deliveries": 0,
+    "sent_deliveries": 0,
+    "dev_outbox_rows": 0
+  }
+}

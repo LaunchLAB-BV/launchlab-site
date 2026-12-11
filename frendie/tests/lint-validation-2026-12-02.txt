@@ -1,0 +1,40 @@
+(node:5) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> frendie@0.3.0 lint
+> eslint
+
+(node:19) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+/workspace/scratch/d9b07cb23e9e/work/frendie/src/app/(app)/ontdekken/page.tsx
+  19:600  warning  Unused eslint-disable directive (no problems were reported from '@next/next/no-img-element')
+  19:657  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+/workspace/scratch/d9b07cb23e9e/work/frendie/src/app/(app)/voor-jou/page.tsx
+  9:15  warning  'Badge' is defined but never used  @typescript-eslint/no-unused-vars
+
+/workspace/scratch/d9b07cb23e9e/work/frendie/src/app/page.tsx
+  12:161  warning  Unused eslint-disable directive (no problems were reported from '@next/next/no-img-element')
+  12:218  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+  12:366  warning  Unused eslint-disable directive (no problems were reported from '@next/next/no-img-element')
+  12:423  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+  12:519  warning  Unused eslint-disable directive (no problems were reported from '@next/next/no-img-element')
+  12:576  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+  14:554  warning  Unused eslint-disable directive (no problems were reported from '@next/next/no-img-element')
+  14:611  warning  Using `<img>` could result in slower LCP and higher bandwidth. Consider using `<Image />` from `next/image` or a custom image loader to automatically optimize images. This may incur additional usage or cost from your provider. See: https://nextjs.org/docs/messages/no-img-element  @next/next/no-img-element
+
+/workspace/scratch/d9b07cb23e9e/work/frendie/src/components/nextlevel/Circles.tsx
+  8:60  warning  'utcIsoToZoned' is defined but never used  @typescript-eslint/no-unused-vars
+  9:81  warning  'PageTitle' is defined but never used      @typescript-eslint/no-unused-vars
+
+/workspace/scratch/d9b07cb23e9e/work/frendie/src/components/profile/LogoutButton.tsx
+  40:7  warning  Unused eslint-disable directive (no problems were reported from '@next/next/no-location-assign-relative-destination')
+
+/workspace/scratch/d9b07cb23e9e/work/frendie/tests/integration/nextlevel.test.ts
+  6:42  warning  'getPlanExperience' is defined but never used  @typescript-eslint/no-unused-vars
+
+✖ 15 problems (0 errors, 15 warnings)
+  0 errors and 6 warnings potentially fixable with the `--fix` option.
+
