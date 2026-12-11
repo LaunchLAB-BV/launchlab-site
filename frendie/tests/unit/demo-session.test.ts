@@ -36,6 +36,15 @@ describe("Demo-instap HTTP", () => {
     expect(mocked.login).not.toHaveBeenCalled();
   });
 
+  it("is in productie alleen bereikbaar met een expliciete openbare demo (DEMO_PUBLIC)", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("APP_URL", "https://frendie.example");
+    vi.stubEnv("DEMO_PUBLIC", "true");
+    expect((await call(request("https://frendie.example"))).status).toBe(303);
+    vi.stubEnv("DEMO_MODE", "false");
+    expect((await call(request("https://frendie.example"))).status).toBe(404);
+  });
+
   it("blijft onbereikbaar zonder expliciete demomodus", async () => {
     vi.stubEnv("DEMO_MODE", "false");
     expect((await call()).status).toBe(404);

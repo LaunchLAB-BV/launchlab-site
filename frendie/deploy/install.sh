@@ -4,6 +4,10 @@
 #   cd /opt/apps/launchlab-site/frendie
 #   sudo DOMEIN=frendie.launchlab-bv.nl bash deploy/install.sh
 #
+# Openbare demo zonder SMTP (accounts direct bevestigd, voorbeelddata, knop "Bekijk de demo"):
+#   sudo DEMO=1 DOMEIN=frendie.launchlab-bv.nl bash deploy/install.sh
+# Terug naar echt gebruik met e-mail: vul SMTP in .env.production in en draai met DEMO=0.
+#
 # Wat het script doet:
 #   1. maakt (eenmalig) .env.production met drie unieke databasewachtwoorden;
 #   2. kiest een vrije interne poort (8300-8399, alleen 127.0.0.1);
@@ -39,6 +43,13 @@ fi
 chmod 600 "$ENVF"
 zet APP_URL "https://${DOMEIN}"
 zet DOMAIN "$DOMEIN"
+DEMO="${DEMO:-}"
+if [ "$DEMO" = 1 ]; then
+  zet DEMO_PUBLIC true; zet DEMO_MODE true; zet MAIL_TRANSPORT none
+  let_op "Openbare demo: geen e-mail, nieuwe accounts zijn direct bevestigd, wachtwoordherstel werkt niet."
+elif [ "$DEMO" = 0 ]; then
+  zet DEMO_PUBLIC false; zet DEMO_MODE false; zet MAIL_TRANSPORT smtp
+fi
 
 poort_bezet(){ ss -ltnH "( sport = :$1 )" 2>/dev/null | grep -q .; }
 HUIDIG="$(docker port frendie-web-1 3000/tcp 2>/dev/null | head -1 | sed 's/.*://' || true)"
@@ -53,10 +64,11 @@ fi
 zet WEB_PORT "$POORT"
 echo "Domein: https://${DOMEIN}  ·  interne poort: 127.0.0.1:${POORT}"
 
-if [ -z "$(waarde SMTP_HOST)" ]; then
+if [ "$(waarde MAIL_TRANSPORT)" != none ] && [ -z "$(waarde SMTP_HOST)" ]; then
   let_op "SMTP is nog niet ingevuld. Zonder e-mail kan niemand zijn account verifiëren of zijn wachtwoord herstellen."
   echo "Vul in $(pwd)/$ENVF in: MAIL_FROM, SMTP_HOST, SMTP_PORT, SMTP_SECURE, SMTP_USER, SMTP_PASS"
   echo "en start dit script daarna opnieuw (de databasewachtwoorden blijven behouden)."
+  echo "Alleen een demo zonder e-mail? Gebruik: sudo DEMO=1 DOMEIN=${DOMEIN} bash deploy/install.sh"
   exit 2
 fi
 
@@ -78,6 +90,10 @@ stap "Bouwen en starten (eerste keer enkele minuten)"
 "${COMPOSE[@]}" up -d --build --wait --wait-timeout 300 \
   || { "${COMPOSE[@]}" ps -a; "${COMPOSE[@]}" logs --tail=60 bootstrap migrate web jobs; fout "Starten mislukt."; }
 curl -fsS "http://127.0.0.1:${POORT}/api/health" >/dev/null && echo "Gezondheidscontrole: OK"
+if [ "$DEMO" = 1 ]; then
+  stap "Voorbeelddata vullen (vervangt alleen bestaande demodata)"
+  "${COMPOSE[@]}" run --rm --no-deps seed
+fi
 
 stap "Webserver (edge-Caddy)"
 if [ -n "$UPSTREAM" ] && [ -d "$EDGE_DIR/sites" ] && docker inspect "$EDGE_CONTAINER" >/dev/null 2>&1; then

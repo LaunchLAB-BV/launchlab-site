@@ -26,6 +26,15 @@ omdat SMTP nog leeg is. Vul in `.env.production` in: `MAIL_FROM`, `SMTP_HOST`, `
 voegt `/opt/edge/sites/frendie.<ext>` toe en herlaadt Caddy (bij een ongeldige config wordt het
 bestand teruggezet).
 
+### Demo zonder e-mail (snelle workaround)
+```bash
+sudo DEMO=1 DOMEIN=frendie.launchlab-bv.nl bash deploy/install.sh
+```
+Geen SMTP nodig: nieuwe accounts zijn direct bevestigd, er staan voorbeeldplannen klaar en op de
+inlogpagina staat de knop **Bekijk de demo als Chantal**. Er wordt geen mail verstuurd, dus
+wachtwoordherstel werkt niet. Niet gebruiken met echte deelnemers. Later omschakelen: SMTP invullen
+in `.env.production` en het script draaien met `DEMO=0`.
+
 ## 4. Eerste beheerder
 Registreer via https://frendie.launchlab-bv.nl, bevestig de mail en voer uit (in de map `frendie`):
 ```bash

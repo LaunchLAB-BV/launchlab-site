@@ -32,14 +32,16 @@ x-runtime-env: &runtime-env
   NEXT_TELEMETRY_DISABLED: "1"
   APP_URL: ${APP_URL:?Vul APP_URL in}
   PILOT_REGION: ${PILOT_REGION:-groningen}
-  DEMO_MODE: "false"
+  # Openbare demo zonder SMTP: DEMO_PUBLIC=true, DEMO_MODE=true en MAIL_TRANSPORT=none.
+  DEMO_MODE: ${DEMO_MODE:-false}
+  DEMO_PUBLIC: ${DEMO_PUBLIC:-false}
   SESSION_DAYS: ${SESSION_DAYS:-14}
   CHAT_RETENTION_DAYS: ${CHAT_RETENTION_DAYS:-30}
   REPORT_EVIDENCE_RETENTION_DAYS: ${REPORT_EVIDENCE_RETENTION_DAYS:-180}
-  MAIL_TRANSPORT: smtp
+  MAIL_TRANSPORT: ${MAIL_TRANSPORT:-smtp}
   ALLOW_DEV_OUTBOX_IN_PRODUCTION: "false"
   MAIL_FROM: ${MAIL_FROM:-Frendie <noreply@frendie.example>}
-  SMTP_HOST: ${SMTP_HOST:?Vul SMTP_HOST in .env.production in}
+  SMTP_HOST: ${SMTP_HOST:-}
   SMTP_PORT: ${SMTP_PORT:-587}
   SMTP_SECURE: ${SMTP_SECURE:-false}
   SMTP_USER: ${SMTP_USER:-}
@@ -184,6 +186,17 @@ services:
         read_only: true
         bind:
           create_host_path: false
+
+  seed:
+    <<: *operations
+    profiles: [tools]
+    command: [node, --import, tsx, scripts/seed-demo.ts]
+    environment:
+      <<: *owner-env
+      DEMO_MODE: ${DEMO_MODE:-false}
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
 
   proxy:
     image: caddy:2-alpine

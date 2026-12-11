@@ -8,6 +8,10 @@ import type pg from "pg";
  */
 export async function sendMail(db: pg.ClientBase, msg: { to: string; subject: string; text: string }) {
   const transport = config.mailTransport();
+  if (transport === "none") {
+    // Openbare demo zonder SMTP: bewust niets versturen en niets (ook geen links) bewaren.
+    return { delivered: false as const, outbox: false as const };
+  }
   if (transport === "dev-outbox") {
     if (!config.devOutboxEnabled()) {
       throw new Error("MAIL_TRANSPORT=dev-outbox is uitgeschakeld in productie. Configureer SMTP.");

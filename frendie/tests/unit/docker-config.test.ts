@@ -9,7 +9,7 @@ beforeEach(() => {
   vi.stubEnv("APP_URL", "http://localhost:3000");
   vi.stubEnv("MAIL_TRANSPORT", "dev-outbox");
   vi.stubEnv("ALLOW_DEV_OUTBOX_IN_PRODUCTION", "true");
-  for (const key of ["DEMO_MODE", "SMTP_HOST", "SMTP_USER", "SMTP_PASS", "SMTP_PORT", "SMTP_SECURE", "VAPID_SUBJECT", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "OPENAI_API_KEY", "OPENAI_MODEL", "SESSION_DAYS", "CHAT_RETENTION_DAYS", "REPORT_EVIDENCE_RETENTION_DAYS"]) {
+  for (const key of ["DEMO_MODE", "DEMO_PUBLIC", "SMTP_HOST", "SMTP_USER", "SMTP_PASS", "SMTP_PORT", "SMTP_SECURE", "VAPID_SUBJECT", "VAPID_PUBLIC_KEY", "VAPID_PRIVATE_KEY", "OPENAI_API_KEY", "OPENAI_MODEL", "SESSION_DAYS", "CHAT_RETENTION_DAYS", "REPORT_EVIDENCE_RETENTION_DAYS"]) {
     vi.stubEnv(key, "");
   }
 });
@@ -72,6 +72,15 @@ describe("Docker runtime configuration", () => {
   it("does not silently accept a typo in a retention policy", () => {
     vi.stubEnv("CHAT_RETENTION_DAYS", "30days");
     expect(() => validateRuntimeConfiguration()).toThrow(/CHAT_RETENTION_DAYS/);
+  });
+
+  it("allows a public HTTPS demo without SMTP only with explicit DEMO_PUBLIC", () => {
+    vi.stubEnv("APP_URL", "https://frendie.example");
+    vi.stubEnv("MAIL_TRANSPORT", "none");
+    expect(() => validateRuntimeConfiguration()).toThrow(/DEMO_PUBLIC/);
+    vi.stubEnv("DEMO_PUBLIC", "true");
+    expect(() => validateRuntimeConfiguration()).not.toThrow();
+    expect(config.devOutboxEnabled()).toBe(false);
   });
 
   it("rejects unknown mail transports rather than accidentally trying SMTP", () => {

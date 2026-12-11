@@ -130,7 +130,11 @@ export async function register(input: { email: string; password: string }) {
       });
     }
     const userId = rows[0].id as string;
-    await sendVerification(db, userId, email);
+    if (config.publicDemo()) {
+      await db.query("UPDATE users SET email_verified_at = now() WHERE id = $1", [userId]);
+    } else {
+      await sendVerification(db, userId, email);
+    }
     const session = await createSession(db, userId);
     return { userId, ...session };
   });

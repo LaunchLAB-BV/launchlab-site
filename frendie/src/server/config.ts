@@ -43,15 +43,21 @@ function appUrl(): string {
   return url.origin;
 }
 
-function mailTransport(): "dev-outbox" | "smtp" {
+function mailTransport(): "dev-outbox" | "smtp" | "none" {
   const value = process.env.MAIL_TRANSPORT?.trim() || (production() ? "smtp" : "dev-outbox");
-  if (value !== "dev-outbox" && value !== "smtp") throw new ConfigurationError("MAIL_TRANSPORT moet smtp of dev-outbox zijn.");
+  if (value !== "dev-outbox" && value !== "smtp" && value !== "none") throw new ConfigurationError("MAIL_TRANSPORT moet smtp, dev-outbox of none zijn.");
   return value;
 }
 
 export const config = {
   appUrl,
   demoMode: () => booleanValue("DEMO_MODE"),
+  /**
+   * Openbare demo zonder e-mail (expliciete opt-in): nieuwe accounts zijn direct bevestigd,
+   * er wordt geen mail verstuurd en de knop "Bekijk de demo" staat op de inlogpagina.
+   * Niet bedoeld voor echte deelnemers: wachtwoordherstel werkt dan niet.
+   */
+  publicDemo: () => booleanValue("DEMO_PUBLIC"),
   chatRetentionDays: () => positiveInteger("CHAT_RETENTION_DAYS", 30),
   reportEvidenceRetentionDays: () => positiveInteger("REPORT_EVIDENCE_RETENTION_DAYS", 180),
   sessionDays: () => positiveInteger("SESSION_DAYS", 14, 365),
@@ -73,7 +79,10 @@ export function validateRuntimeConfiguration(): void {
   booleanValue("ALLOW_DEV_OUTBOX_IN_PRODUCTION");
   booleanValue("SMTP_SECURE");
 
-  if (mailTransport() === "dev-outbox") {
+  booleanValue("DEMO_PUBLIC");
+  if (mailTransport() === "none") {
+    if (!config.publicDemo()) throw new ConfigurationError("MAIL_TRANSPORT=none is alleen toegestaan met DEMO_PUBLIC=true.");
+  } else if (mailTransport() === "dev-outbox") {
     if (!config.devOutboxEnabled()) throw new ConfigurationError("Het ontwikkelpostvak is alleen toegestaan in ontwikkeling of expliciet op localhost.");
   } else {
     config.smtpPort();

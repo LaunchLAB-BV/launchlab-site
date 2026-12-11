@@ -4,9 +4,9 @@ import { tx } from "../db";
 import { notFound } from "../errors";
 import { login } from "./auth";
 
-/** Alleen de lokale ontwikkelomgeving met expliciet ingeschakelde demodata. */
+/** Lokale ontwikkeling of een expliciete openbare demo (DEMO_PUBLIC), altijd met demodata aan. */
 export function demoEntryEnabled() {
-  return process.env.NODE_ENV === "development" && config.demoMode();
+  return (process.env.NODE_ENV === "development" || config.publicDemo()) && config.demoMode();
 }
 
 /** Vaste, niet-bevoorrechte seedgebruiker; accepteert geen invoer van de bezoeker. */

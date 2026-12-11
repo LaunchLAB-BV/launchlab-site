@@ -59,6 +59,7 @@ export async function dispatchNotifications(db:pg.ClientBase,options:DeliveryOpt
    if(job.channel==="email"){
     const result=await (options.sendEmail??sendMail)(db,{to:row.email,subject:"Er staat een update voor je klaar in Frendie",text:`Er staat een update voor je klaar.\n\nBekijk je meldingen: ${config.appUrl()}/meldingen\n\nJe ontvangt dit omdat je e-mailupdates hebt aangezet. Pas je voorkeuren aan: ${config.appUrl()}/instellingen`});
     if(result.outbox)status="preview";
+    else if(!result.delivered)status="skipped";
    }else{
     if(!options.sendPush&&!pushAvailable())throw new Error("push_not_configured");
     const subscriptions=(await db.query("SELECT endpoint,p256dh,auth FROM push_subscriptions WHERE user_id=$1",[job.user_id])).rows;

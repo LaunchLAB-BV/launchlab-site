@@ -5,6 +5,7 @@
 - Beveiliging: rate limiting per IP gebruikt het laatste X-Forwarded-For-adres (niet meer te omzeilen met een vervalst eerste adres); extra IP-limiet op inloggen en wachtwoordherstel.
 - Beveiliging: app stuurt zelf beveiligingsheaders (clickjacking, nosniff, referrer, permissions, HSTS in productie).
 - Robuuster: een beschadigde wachtwoordhash geeft een nette weigering in plaats van een serverfout.
+- Openbare demo zonder SMTP (opt-in: `DEMO_PUBLIC=true`, `DEMO_MODE=true`, `MAIL_TRANSPORT=none`, of `DEMO=1` bij het installatiescript): accounts direct bevestigd, voorbeelddata en demo-instap.
 - Uitrol: `deploy/install.sh` en `deploy/compose.edge.yml` voor de LaunchLab-VPS met edge-Caddy (frendie.launchlab-bv.nl).
 
 ## 0.3.0 — 2 december 2026
