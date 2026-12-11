@@ -1,0 +1,13 @@
+Isolated PostgreSQL 16 ready; running migration and full unit/integration suite.
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v5.1.2 /workspace/sites/frendie-refresh
+
+
+ Test Files  1 passed (1)
+      Tests  1 passed | 23 skipped (24)
+   Start at  05:05:56
+   Duration  649ms (tests 53%, transform 24%, import 22%, worker 1%)
+

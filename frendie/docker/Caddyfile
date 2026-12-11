@@ -1,0 +1,25 @@
+{
+	email {$ACME_EMAIL}
+	admin off
+}
+
+{$DOMAIN} {
+	# Exact origins are checked by Frendie; preserve Host and forward HTTPS.
+	request_body {
+		max_size 2MB
+	}
+	header {
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	# No access log: request URLs can contain verification or reset tokens.
+	# Immediate flushing preserves Next rendering and planchat SSE streams.
+	reverse_proxy web:3000 {
+		flush_interval -1
+		transport http {
+			dial_timeout 5s
+			response_header_timeout 30s
+		}
+	}
+}

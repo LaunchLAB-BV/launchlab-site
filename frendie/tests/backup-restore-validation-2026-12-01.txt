@@ -1,0 +1,11 @@
+PASS native pg_dump 16.16 makes a real custom archive and 0600 SHA-256 metadata
+PASS existing backup is never replaced or removed
+PASS restore requires explicit target URL
+PASS restore to source database is rejected before modification
+PASS non-empty target rejected and its data stays intact
+PASS mismatched backup digest rejected before restore
+PASS native pg_restore 16.16 restores all migrations, fixture data and five RLS tables atomically
+PASS source data remains untouched by restore and later source rows are absent from snapshot
+PASS second restore to populated target rejected without cleaning
+PASS failed client removes partial archive and suppresses raw secret-bearing diagnostics
+10 backup/restore integration checks passed against isolated PostgreSQL 16.16.

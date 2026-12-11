@@ -1,0 +1,17 @@
+Isolated PostgreSQL 16 ready; running migration and full unit/integration suite.
+Applied migrations: 001_init.sql, 002_nextlevel.sql, 003_operations.sql, 004_draft_meeting_point.sql
+(!) Your Vite config uses features that are unsupported by `configLoader: 'native'`, which is planned to become the default in a future major version of Vite:
+  - ESM syntax in a file loaded as CommonJS (vitest.config.ts:1:1). Use a `.mjs` extension or set `"type": "module"` in the closest package.json
+Set `VITE_CONFIG_NATIVE_IGNORE_WARNING=true` to suppress this warning.
+
+ RUN  v5.1.2 /workspace/sites/frendie-refresh
+
+
+ Test Files  7 passed (7)
+      Tests  84 passed (84)
+   Start at  05:06:19
+   Duration  12.75s (tests 94%, import 5%, transform 1%)
+
+    Isolate  7 workers spawned · ~131ms startup each (spawn + environment, per file)
+             at least ~788ms faster with isolate: false — reuses workers across files instead of one per file
+

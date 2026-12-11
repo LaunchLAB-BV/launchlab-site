@@ -1,0 +1,147 @@
+(node:6) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> frendie@0.3.0 build
+> next build
+
+(node:20) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+▲ Next.js 16.4.6 (Turbopack)
+✓ Running next.config.ts took 53ms
+- Cache Components enabled
+- Partial Prefetching enabled
+
+  Creating an optimized production build ...
+(node:41) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:50) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+✓ Compiled successfully in 1765ms
+  Running TypeScript ...
+  Finished TypeScript in 2.5s ...
+  Collecting page data using 8 workers ...
+(node:89) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:95) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:96) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:110) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:120) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:127) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:136) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:143) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  Generating static pages using 8 workers (0/66) ...
+  Generating static pages using 8 workers (16/66) 
+  Generating static pages using 8 workers (32/66) 
+  Generating static pages using 8 workers (49/66) 
+✓ Generating static pages using 8 workers (66/66) in 936ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ◐ /
+├ ○ /_not-found
+├ ƒ /api/admin/appeals
+├ ƒ /api/admin/appeals/[id]
+├ ƒ /api/admin/reports/[id]
+├ ƒ /api/appeals
+├ ƒ /api/auth/forgot
+├ ƒ /api/auth/login
+├ ƒ /api/auth/logout
+├ ƒ /api/auth/register
+├ ƒ /api/auth/resend
+├ ƒ /api/auth/reset
+├ ƒ /api/auth/verify
+├ ƒ /api/availability
+├ ƒ /api/avatars/[userId]
+├ ƒ /api/blocks
+├ ƒ /api/blocks/[userId]
+├ ƒ /api/circles
+├ ƒ /api/circles/[id]
+├ ƒ /api/circles/[id]/polls
+├ ƒ /api/circles/[id]/polls/[pollId]
+├ ƒ /api/circles/[id]/polls/[pollId]/votes
+├ ƒ /api/dev/demo-session
+├ ƒ /api/dev/outbox
+├ ƒ /api/health
+├ ƒ /api/me
+├ ƒ /api/me/avatar
+├ ƒ /api/me/export
+├ ƒ /api/me/onboarding
+├ ƒ /api/me/preferences
+├ ƒ /api/me/profile
+├ ƒ /api/notification-preferences
+├ ƒ /api/notifications
+├ ƒ /api/notifications/count
+├ ƒ /api/plan-helper
+├ ƒ /api/plans
+├ ƒ /api/plans/[id]
+├ ƒ /api/plans/[id]/calendar
+├ ƒ /api/plans/[id]/cancel
+├ ƒ /api/plans/[id]/confirm
+├ ƒ /api/plans/[id]/experience
+├ ƒ /api/plans/[id]/feedback
+├ ƒ /api/plans/[id]/join
+├ ƒ /api/plans/[id]/leave
+├ ƒ /api/plans/[id]/messages
+├ ƒ /api/plans/[id]/notification-preferences
+├ ƒ /api/plans/[id]/participants/[userId]
+├ ƒ /api/plans/[id]/reconnect
+├ ƒ /api/plans/[id]/stream
+├ ƒ /api/plans/[id]/waitlist
+├ ƒ /api/plans/[id]/waitlist/accept
+├ ƒ /api/push
+├ ƒ /api/reports
+├ ◐ /beheer
+├ ◐ /beheer/beroep
+├ ◐ /beheer/log
+├   /beheer/meldingen/[id]
+│ └ ◐ /beheer/meldingen/[id]
+├ ◐ /beheer/operatie
+├ ◐ /berichten
+├ ◐ /beschikbaarheid
+├ ◐ /dev/postvak
+├ ○ /icon.png
+├ ○ /inloggen
+├ ◐ /instellingen
+├ ◐ /instellingen/bezwaar
+├ ◐ /kring
+├   /kring/[id]
+│ └ ◐ /kring/[id]
+├ ○ /manifest.webmanifest
+├ ◐ /meldingen
+├   /mensen/[id]
+│ └ ◐ /mensen/[id]
+├ ◐ /mijn-plannen
+├ ○ /offline
+├ ◐ /onboarding
+├ ◐ /ontdekken
+├ ◐ /planhulp
+├   /plannen/[id]
+│ └ ◐ /plannen/[id]
+├   /plannen/[id]/bewerken
+│ └ ◐ /plannen/[id]/bewerken
+├   /plannen/[id]/chat
+│ └ ◐ /plannen/[id]/chat
+├ ◐ /plannen/nieuw
+├ ◐ /privacy
+├ ◐ /profiel
+├ ◐ /profiel/bewerken
+├ ◐ /regels
+├ ○ /registreren
+├ ○ /verifieer
+├ ◐ /voor-jou
+├ ○ /wachtwoord-herstellen
+└ ○ /wachtwoord-vergeten
+
+
+○  (Static)             prerendered as static content
+◐  (Partial Prerender)  prerendered as static HTML with dynamic server-streamed content
+ƒ  (Dynamic)            server-rendered on demand
+

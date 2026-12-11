@@ -1,0 +1,12 @@
+# Koppelt de Frendie-webcontainer aan het gedeelde Docker-netwerk van de edge-Caddy op de VPS,
+# zodat Caddy hem bereikt als http://frendie-web:3000. De database blijft alleen intern.
+services:
+  web:
+    networks:
+      default:
+      edge:
+        aliases: [frendie-web]
+networks:
+  edge:
+    external: true
+    name: ${EDGE_NETWORK:-edge}

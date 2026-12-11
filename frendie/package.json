@@ -1,0 +1,52 @@
+{
+  "name": "frendie",
+  "version": "0.3.1",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
+    "db:migrate": "node --env-file-if-exists=.env.local --import tsx scripts/migrate.ts",
+    "db:reset": "node --env-file-if-exists=.env.local --import tsx scripts/migrate.ts --reset",
+    "db:seed": "node --env-file-if-exists=.env.local --import tsx scripts/seed-demo.ts",
+    "admin:grant": "node --env-file-if-exists=.env.local --import tsx scripts/admin-grant.ts",
+    "jobs:cleanup": "node --env-file-if-exists=.env.local --import tsx scripts/cleanup.ts",
+    "test": "node --env-file=.env.test --import tsx scripts/migrate.ts --reset --quiet && vitest run",
+    "test:e2e": "bash tests/e2e/run.sh",
+    "setup:windows": "powershell -ExecutionPolicy Bypass -File scripts/setup-windows.ps1",
+    "jobs:dispatch": "node --env-file-if-exists=.env.local --import tsx scripts/dispatch.ts",
+    "jobs:watch": "node --env-file-if-exists=.env.local --import tsx scripts/dispatch.ts --watch",
+    "db:backup": "node --env-file-if-exists=.env.local scripts/backup.mjs",
+    "db:restore-check": "node --env-file-if-exists=.env.local scripts/restore-check.mjs",
+    "test:unit": "vitest run tests/unit",
+    "verify": "npm run lint && npm run typecheck && npm test && npm run build"
+  },
+  "dependencies": {
+    "@fontsource-variable/figtree": "^5.3.0",
+    "next": "16.4.6",
+    "nodemailer": "^10.6.1",
+    "pg": "^8.23.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7",
+    "web-push": "^3.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/turbopack": "4.3.3",
+    "@types/node": "^22.20.7",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^9",
+    "eslint-config-next": "16.4.6",
+    "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
+    "typescript": "^5",
+    "vitest": "^5.1.2",
+    "@types/web-push": "^3.6.4"
+  }
+}

@@ -1,0 +1,32 @@
+Using packaged Chromium for the local standalone browser journey.
+(node:26) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Eerste gebruikersreis
+  GESLAAGD  Welkomstpagina rendert op mobiel zonder overflow 
+  GESLAAGD  A registreert, doorloopt onboarding en bevestigt e-mail 
+  GESLAAGD  12a. Lege feed toont bruikbare vervolgstap 
+  GESLAAGD  A publiceert een plan (capaciteit 2) dd6ebce0-a66b-4435-a81e-0e133fba85a9
+  GESLAAGD  B registreert apart, vindt het plan, doet mee en ziet het onder Mijn plannen 
+  GESLAAGD  5. Dubbelklik op ‘Ik doe mee’ gaf geen dubbele deelname (2 deelnames in database)
+  GESLAAGD  Beide gebruikers wisselen realtime berichten uit in de planchat 
+  GESLAAGD  Chat haalt een gemist bericht op zodra het tabblad opnieuw focus krijgt (gemist SSE-signaal; echte API-catch-up bij focus, zonder paginaherlading)
+  GESLAAGD  2. Na verversen, uitloggen en opnieuw inloggen blijven gegevens en rechten correct 
+Toegang en lifecycle
+  GESLAAGD  3. Derde gebruiker leest geen chat, exacte plek of deelnemers (UI én API) 
+  GESLAAGD  Gedeelde planlink toont uitgelogd alleen publieke informatie 
+  GESLAAGD  6. Uitschrijven trekt chattoegang ook op een bestaande realtimeverbinding in 
+  GESLAAGD  6b. De vrijgekomen plaats kan door een ander worden ingenomen 
+  GESLAAGD  8. Tijdwijziging is zichtbaar voor bestaande deelnemer + melding 
+  GESLAAGD  12b. Verlopen sessie leidt naar inloggen met uitleg en terugkeer 
+  GESLAAGD  7+8. Annulering zichtbaar bij deelnemer, chat alleen-lezen, geen nieuwe deelname 
+  GESLAAGD  10. Melding komt bij moderatie; gewone gebruiker heeft geen toegang; moderator verbergt plan 
+  GESLAAGD  12c. Geweigerde locatiepermissie geeft handmatige plaatskeuze 
+  GESLAAGD  12d. Mislukte opslag toont uitleg hoe verder te gaan 
+Herstel en bewaren van instellingen
+  GESLAAGD  Beschikbaarheid wordt opgeslagen en blijft na herladen behouden (vrijdag 18:00–20:00 na volledige herlading)
+  GESLAAGD  Meldingsvoorkeuren en stille uren blijven na herladen behouden (herinneringen uit; stille uren 21:15–07:45 na herladen)
+  GESLAAGD  Onzekere planopslag bewaart invoer en voorkomt onbedoeld opnieuw publiceren (HTTP502 geïnjecteerd; tekst behouden, één POST, retry pas na expliciete controle)
+  GESLAAGD  13. Hoofdschermen zonder horizontale overflow op mobiel (390px) en desktop (1280px) (24 pagina-weergaven)
+  GESLAAGD  Toetsenbord: skiplink en logische focusvolgorde op inloggen (volgorde: skiplink → Frendie, naar de welkomstpagina → A → email)
+
+24 geslaagd, 0 mislukt
